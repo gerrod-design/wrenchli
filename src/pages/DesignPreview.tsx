@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Shield, Zap, ChevronRight, AlertTriangle, CheckCircle2, Activity, Store, ArrowRight, Users, ClipboardCheck, DollarSign } from "lucide-react";
+import { Shield, Zap, ChevronRight, AlertTriangle, CheckCircle2, Activity, Store, ArrowRight, Users, ClipboardCheck, DollarSign, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 import DiagnosticWizard from "@/components/diagnostic-wizard/DiagnosticWizard";
 import SEO from "@/components/SEO";
@@ -27,6 +27,70 @@ const difficultyLabels: Record<string, string> = {
 
 const FONT = "'Plus Jakarta Sans', 'DM Sans', sans-serif";
 const MONO = "'IBM Plex Mono', monospace";
+
+const CLIP_VIDEO_ID = "9PjPn3zmue8";
+const CLIP_TITLE = "When Your Car Won't Start | Wrenchli";
+const CLIP_CHANNEL_URL = "https://www.youtube.com/@Wrenchli";
+
+/**
+ * Facade embed of the Moment 1 driver clip (approved Nov 29, 2026 —
+ * one homepage embed only). The static page carries only YouTube's
+ * poster image and a play button: no YouTube iframe or script loads
+ * until the visitor clicks, so the embed adds no page-speed cost.
+ * The click swaps in the player with autoplay on (sound on,
+ * user-initiated). Plays count on the @Wrenchli channel; nothing is
+ * re-hosted.
+ */
+function MomentClipEmbed() {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <div className="mx-auto w-full" style={{ maxWidth: "340px" }}>
+      <div
+        className="relative w-full overflow-hidden rounded-xl"
+        style={{ aspectRatio: "9 / 16", background: "#0F1117", border: "1px solid #E0DDD8" }}
+      >
+        {playing ? (
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${CLIP_VIDEO_ID}?autoplay=1&rel=0`}
+            title={CLIP_TITLE}
+            className="absolute inset-0 h-full w-full"
+            style={{ border: 0 }}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPlaying(true)}
+            aria-label={`Play video: ${CLIP_TITLE}`}
+            className="absolute inset-0 block h-full w-full cursor-pointer"
+            style={{ background: "none", border: 0, padding: 0 }}
+          >
+            <img
+              src={`https://i.ytimg.com/vi/${CLIP_VIDEO_ID}/oardefault.jpg`}
+              alt={CLIP_TITLE}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <span className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(0,0,0,0.25)" }}>
+              <span className="flex h-16 w-16 items-center justify-center rounded-full shadow-lg" style={{ background: "#E07B39" }}>
+                <Play className="ml-1 h-7 w-7 fill-white text-white" />
+              </span>
+            </span>
+          </button>
+        )}
+      </div>
+      <p className="mt-3 text-center text-sm font-medium" style={{ color: "#1A1D27" }}>
+        {CLIP_TITLE}
+      </p>
+      <p className="mt-1 text-center text-sm">
+        <a href={CLIP_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: "#E07B39" }}>
+          Watch more on the @Wrenchli YouTube channel
+        </a>
+      </p>
+    </div>
+  );
+}
 
 export default function DesignPreview() {
   // Pipeline is now a static visual — no state needed
@@ -137,6 +201,15 @@ export default function DesignPreview() {
               </div>
             ))}
           </div>
+        </section>
+
+        {/* Moment 1 driver clip — facade embed directly under the
+            steps, above the live assessment (approved Nov 29, 2026) */}
+        <section className="px-6 pt-2 pb-10 max-w-5xl mx-auto">
+          <p className="text-center text-sm mb-5" style={{ color: "#6B7280" }}>
+            See the assessment in action — 70 seconds
+          </p>
+          <MomentClipEmbed />
         </section>
 
         {/* Live Assessment + Sample Report */}
