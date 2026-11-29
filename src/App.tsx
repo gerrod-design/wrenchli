@@ -53,6 +53,7 @@ import McpCodeLookupTool from "./pages/McpCodeLookupTool";
 import FindShops from "./pages/FindShops";
 import Nominate from "./pages/Nominate";
 import DamageDiagnosis from "./pages/DamageDiagnosis";
+import GlassesDisplay from "./pages/GlassesDisplay";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Accessibility from "./pages/Accessibility";
@@ -84,11 +85,13 @@ function AnimatedRoutes() {
   const isShop =
     location.pathname.startsWith("/shop-login") ||
     location.pathname.startsWith("/shop-portal");
+  const isGlasses = location.pathname.startsWith("/glasses");
   const isDesignPreview = location.pathname === "/" || location.pathname.startsWith("/design-preview/");
 
-  if (isAdmin || isShop) {
+  if (isAdmin || isShop || isGlasses) {
     return (
       <Routes location={location}>
+        <Route path="/glasses" element={<GlassesDisplay />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         <Route path="/admin/audit" element={<ProtectedRoute><AdminAudit /></ProtectedRoute>} />
@@ -221,13 +224,14 @@ export function AppLayout({ ssr = false }: { ssr?: boolean }) {
   const isShop =
     location.pathname.startsWith("/shop-login") ||
     location.pathname.startsWith("/shop-portal");
+  const isGlasses = location.pathname.startsWith("/glasses");
   // On the developer door the root is the Developers page, which
   // carries the standard chrome like its www page; it is not the
   // design-preview homepage (segmentation Phase 1, 2026-11-19).
   const isDesignPreview =
     !isDevelopersDoor() &&
     (location.pathname === "/" || location.pathname.startsWith("/design-preview/"));
-  const hideChrome = isAdmin || isShop || isDesignPreview;
+  const hideChrome = isAdmin || isShop || isGlasses || isDesignPreview;
 
   useEffect(() => {
     import("@/lib/analytics").then(({ trackPagePerformance }) => {
@@ -248,7 +252,7 @@ export function AppLayout({ ssr = false }: { ssr?: boolean }) {
           render time. The client app mounts all of it as before. */}
       {!hideChrome && !ssr && <MobileBottomBar />}
       {!hideChrome && !ssr && <BackToTop />}
-      {!isAdmin && !isShop && !ssr && location.pathname !== "/for-shops" && location.pathname !== "/for-shops/talk" && <ChatBot />}
+      {!isAdmin && !isShop && !isGlasses && !ssr && location.pathname !== "/for-shops" && location.pathname !== "/for-shops/talk" && <ChatBot />}
       {!hideChrome && !ssr && <CookieConsent />}
     </>
   );
