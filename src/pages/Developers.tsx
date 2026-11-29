@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import SEO from "@/components/SEO";
-import { Copy, Check, Terminal, Code2, Zap, Shield, Key, ExternalLink, DollarSign, Wrench, MapPin, CreditCard } from "lucide-react";
+import { Copy, Check, Terminal, Code2, Zap, Shield, Key, ExternalLink, DollarSign, Wrench, MapPin, CreditCard, Glasses, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -465,6 +465,45 @@ function SectionCard({ icon: Icon, title, children }: { icon: React.ElementType;
         <h2 className="text-xl font-semibold text-foreground">{title}</h2>
       </div>
       {children}
+    </div>
+  );
+}
+
+function DisplayClipPlayer() {
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <div className="relative aspect-square w-full max-w-xl mx-auto overflow-hidden rounded-xl border border-border bg-[hsl(220,20%,12%)]">
+      {playing ? (
+        <video
+          className="absolute inset-0 h-full w-full"
+          src="/videos/wrenchli-display-howto.mp4"
+          poster="/videos/wrenchli-display-howto-poster.jpg"
+          controls
+          autoPlay
+          playsInline
+          preload="none"
+          aria-label="Video: Wrenchli on Ray-Ban Display, how it loads and how it works"
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setPlaying(true)}
+          aria-label="Play video: Wrenchli on Ray-Ban Display, how it loads and how it works"
+          className="group absolute inset-0 block h-full w-full cursor-pointer"
+        >
+          <img
+            src="/videos/wrenchli-display-howto-poster.jpg"
+            alt="The Wrenchli primer screen on the Ray-Ban Display, asking what is going on, with four choices: hear something, see something, it feels different, something smells"
+            className="h-full w-full object-cover"
+          />
+          <span className="absolute inset-0 flex items-center justify-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform group-hover:scale-105">
+              <Play className="h-7 w-7 fill-current" />
+            </span>
+          </span>
+        </button>
+      )}
     </div>
   );
 }
@@ -1049,6 +1088,23 @@ export default function Developers() {
                 </li>
               </ul>
             </div>
+
+            {/* Ray-Ban Display developer preview */}
+            <SectionCard icon={Glasses} title="Wrenchli on Ray-Ban Display">
+              <p className="text-muted-foreground mb-4">
+                A developer preview: Wrenchli's guided symptom capture, running on the Ray-Ban Display. The clip shows how it loads and how it works.
+              </p>
+              <DisplayClipPlayer />
+              <p className="text-sm text-muted-foreground mt-4">
+                To try it, you need a Meta developer setup with Developer Mode on. Then open wrenchli.net/glasses in the browser on the glasses.
+              </p>
+              <a
+                href="https://www.wrenchli.net/glasses"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline mt-3"
+              >
+                Open the Display view <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </SectionCard>
           </div>
         </div>
       </main>
