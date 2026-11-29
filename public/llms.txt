@@ -19,6 +19,7 @@ Wrenchli is not a licensed mechanic and does not provide professional diagnostic
 - [Garage](https://www.wrenchli.net/garage): Free vehicle garage with saved assessments, recall alerts, and vehicle history.
 - [FAQ](https://www.wrenchli.net/faq): Answers to common questions from vehicle owners and repair shops about the assessment, the Garage, and the referral pilot.
 - [Developers](https://www.wrenchli.net/developers): Developer documentation and API access for the Wrenchli assessment API.
+- [Wrenchli for Ray-Ban Display, developer preview](https://www.wrenchli.net/glasses): A display-optimized view of Wrenchli's guided symptom capture for Meta Ray-Ban Display glasses. Requires a Meta developer setup with Developer Mode on. The same free assessment, guided on the lens, with the phone doing the capturing. See the Developers page for the how-to clip.
 - [Repair financing](https://www.wrenchli.net/financing): The published rules for repair financing through Wrenchli partners: a 24% APR ceiling on any partner offer presented, Wrenchli is never the lender, and no partner is presented until one is signed. The page is live in its onboarding state and carries a notify list for the moment the first partner goes live.
 
 ## For AI agents
