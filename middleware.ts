@@ -102,6 +102,113 @@ export function doorAction(hostname: string, pathname: string): DoorAction {
   return NEXT;
 }
 
+// ---------------------------------------------------------------------------
+// AI-traffic recorder (2026-12-01, weekly AI-traffic pass; spec:
+// goals/wrenchli-agent-operating-cadence/files/ai-traffic-pass-spec-2026-12-01.md).
+//
+// For every request, the user-agent is matched against the named-AI pattern
+// table below. On a match ONLY, one row is written to the ai_traffic_hits
+// Supabase table with exactly four fields: agent, class, path, day. No IP,
+// no query string, no headers, no personal data. The write is
+// fire-and-forget and FAILS OPEN: any error (missing env, network, table
+// unreachable) is logged to the server log and swallowed, and the visitor's
+// response is never slowed, blocked, or changed by this code.
+//
+// WHY INLINE: this file must stay self-contained (see the header note:
+// imports previously caused MIDDLEWARE_INVOCATION_FAILED). The table
+// therefore lives here; src/lib/aiAgentTraffic.ts re-exports the matcher so
+// unit tests exercise the shipped code, exactly like doorRouting above.
+//
+// Matching is identification, not verification: a user-agent can be
+// spoofed, and a spoofed UA containing a named token matches on purpose
+// (the pass spec says counts are reported as "identified as" the agent).
+// User-directed tokens are listed first because they are the more specific
+// signal (a person asked; the assistant came), and no crawler token is a
+// substring of a user-directed token, so the order is belt-and-braces.
+
+export type AiAgentClass = "crawler" | "user_directed";
+
+export interface AiAgentPattern {
+  agent: string;
+  token: string;
+  agentClass: AiAgentClass;
+}
+
+export interface AiTrafficHit {
+  agent: string;
+  class: AiAgentClass;
+  path: string;
+  day: string;
+}
+
+export const AI_AGENT_PATTERNS: readonly AiAgentPattern[] = [
+  { agent: "ChatGPT-User", token: "chatgpt-user", agentClass: "user_directed" },
+  { agent: "Claude-User", token: "claude-user", agentClass: "user_directed" },
+  { agent: "Claude-SearchBot", token: "claude-searchbot", agentClass: "user_directed" },
+  { agent: "Perplexity-User", token: "perplexity-user", agentClass: "user_directed" },
+  { agent: "Meta-ExternalFetcher", token: "meta-externalfetcher", agentClass: "user_directed" },
+  { agent: "GPTBot", token: "gptbot", agentClass: "crawler" },
+  { agent: "OAI-SearchBot", token: "oai-searchbot", agentClass: "crawler" },
+  { agent: "ClaudeBot", token: "claudebot", agentClass: "crawler" },
+  { agent: "PerplexityBot", token: "perplexitybot", agentClass: "crawler" },
+  { agent: "Meta-ExternalAgent", token: "meta-externalagent", agentClass: "crawler" },
+  { agent: "Google-Extended", token: "google-extended", agentClass: "crawler" },
+  { agent: "Applebot", token: "applebot", agentClass: "crawler" },
+  { agent: "CCBot", token: "ccbot", agentClass: "crawler" },
+  { agent: "Bytespider", token: "bytespider", agentClass: "crawler" },
+];
+
+export function matchAiAgent(
+  userAgent: string | null | undefined,
+): AiAgentPattern | null {
+  if (!userAgent) return null;
+  const ua = userAgent.toLowerCase();
+  for (const pattern of AI_AGENT_PATTERNS) {
+    if (ua.includes(pattern.token)) return pattern;
+  }
+  return null;
+}
+
+export function recordAiTrafficHit(request: Request): void {
+  try {
+    const match = matchAiAgent(request.headers.get("user-agent"));
+    if (!match) return;
+    const supabaseUrl =
+      process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const anonKey =
+      process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !anonKey) return;
+    const hit: AiTrafficHit = {
+      agent: match.agent,
+      class: match.agentClass,
+      path: new URL(request.url).pathname,
+      day: new Date().toISOString().slice(0, 10),
+    };
+    void fetch(`${supabaseUrl}/rest/v1/ai_traffic_hits`, {
+      method: "POST",
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify(hit),
+    })
+      .then((res) => {
+        if (!res.ok) {
+          console.error(
+            `ai-traffic recorder: write returned ${res.status}`,
+          );
+        }
+      })
+      .catch((err: unknown) => {
+        console.error("ai-traffic recorder: write failed", err);
+      });
+  } catch (err) {
+    console.error("ai-traffic recorder: failed", err);
+  }
+}
+
 function next(): Response {
   return new Response(null, { headers: { "x-middleware-next": "1" } });
 }
@@ -120,6 +227,8 @@ function notFound(): Response {
 }
 
 export default function middleware(request: Request): Response {
+  // Fire-and-forget; internally fail-open, never affects the response.
+  recordAiTrafficHit(request);
   const url = new URL(request.url);
   const action = doorAction(url.hostname, url.pathname);
   switch (action.type) {
