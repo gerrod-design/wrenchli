@@ -7,10 +7,13 @@
  *     ordinary browsers do not match, a spoofed UA containing a named token
  *     matches (identification, not verification).
  *  2. The middleware smoke path: a GPTBot request produces exactly one
- *     fire-and-forget write carrying exactly the four fields (agent, class,
+ *     awaited, bounded write carrying exactly the four fields (agent, class,
  *     path, day; no query string); a normal request produces none; a failed
- *     write or missing env never changes the response (fail open); door
- *     routing is unchanged for AI user-agents.
+ *     write never changes the response (fail open); env resolution uses the
+ *     project's real variable names (VITE_SUPABASE_PUBLISHABLE_KEY) with a
+ *     public-values fallback; door routing is unchanged for AI user-agents.
+ *     The production-shaped round trip (real HTTP, real latency, real
+ *     Postgres) lives in aiTrafficRoundtrip.test.ts.
  *  3. The migration, replayed on PGlite by
  *     src/test/ai-traffic-migration-worker.mjs (anon insert-only, CHECK,
  *     four-column schema).
@@ -112,8 +115,11 @@ describe("middleware AI-traffic recorder (smoke)", () => {
     fetchMock.mockReset();
     fetchMock.mockResolvedValue({ ok: true, status: 201 });
     vi.stubGlobal("fetch", fetchMock);
+    // The project's real variable names (the first ship's defect was
+    // looking up SUPABASE_ANON_KEY, which exists nowhere in this project).
     process.env.SUPABASE_URL = "https://example.supabase.co";
-    process.env.SUPABASE_ANON_KEY = "anon-test-key";
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY = "publishable-test-key";
+    delete process.env.SUPABASE_ANON_KEY;
     delete process.env.VITE_SUPABASE_URL;
     delete process.env.VITE_SUPABASE_ANON_KEY;
   });
@@ -123,8 +129,8 @@ describe("middleware AI-traffic recorder (smoke)", () => {
     process.env = { ...savedEnv };
   });
 
-  it("a GPTBot request produces exactly one write with exactly the four fields", () => {
-    const res = middleware(
+  it("a GPTBot request produces exactly one write with exactly the four fields", async () => {
+    const res = await middleware(
       new Request("https://wrenchli.net/costs/brake-pads?utm_source=chat", {
         headers: { "user-agent": GPTBOT_UA },
       }),
@@ -134,6 +140,7 @@ describe("middleware AI-traffic recorder (smoke)", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://example.supabase.co/rest/v1/ai_traffic_hits");
     expect(init.method).toBe("POST");
+    expect(init.headers.apikey).toBe("publishable-test-key");
     const body = JSON.parse(init.body);
     expect(Object.keys(body).sort()).toEqual(["agent", "class", "day", "path"]);
     expect(body.agent).toBe("GPTBot");
@@ -142,8 +149,8 @@ describe("middleware AI-traffic recorder (smoke)", () => {
     expect(body.day).toBe(new Date().toISOString().slice(0, 10));
   });
 
-  it("a normal browser request produces no write", () => {
-    const res = middleware(
+  it("a normal browser request produces no write", async () => {
+    const res = await middleware(
       new Request("https://wrenchli.net/", { headers: { "user-agent": CHROME_UA } }),
     );
     expect(res.headers.get("x-middleware-next")).toBe("1");
@@ -153,26 +160,33 @@ describe("middleware AI-traffic recorder (smoke)", () => {
   it("fails open: a rejected write never changes the response", async () => {
     fetchMock.mockRejectedValue(new Error("network down"));
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = middleware(
+    const res = await middleware(
       new Request("https://wrenchli.net/glasses", { headers: { "user-agent": GPTBOT_UA } }),
     );
     expect(res.headers.get("x-middleware-next")).toBe("1");
-    await new Promise((r) => setTimeout(r, 0));
     errSpy.mockRestore();
   });
 
-  it("fails open: missing Supabase env means no write and a normal response", () => {
+  it("env fallback: with no Supabase env at all, the write uses the project's public values", async () => {
     delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_ANON_KEY;
-    const res = middleware(
+    delete process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    const res = await middleware(
       new Request("https://wrenchli.net/", { headers: { "user-agent": GPTBOT_UA } }),
     );
     expect(res.headers.get("x-middleware-next")).toBe("1");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      "https://aunrktvltmyrxtdygykt.supabase.co/rest/v1/ai_traffic_hits",
+    );
+    // The fallback key is the project's public publishable key (the same
+    // value committed in the repo .env); assert its shape, not the value.
+    expect(init.headers.apikey).toMatch(/^eyJ/);
+    expect(init.headers.apikey.length).toBeGreaterThan(100);
   });
 
-  it("door routing is unchanged for AI user-agents (rewrite still happens, hit still recorded)", () => {
-    const res = middleware(
+  it("door routing is unchanged for AI user-agents (rewrite still happens, hit still recorded)", async () => {
+    const res = await middleware(
       new Request("https://developers.wrenchli.net/robots.txt", {
         headers: { "user-agent": GPTBOT_UA },
       }),
