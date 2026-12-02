@@ -34,6 +34,10 @@ import {
   chainTransportCharge,
   chainTransportStatus,
 } from "@/lib/referralTransport";
+import {
+  acceptedOutcomeStaleness,
+  chainTransportStaleness,
+} from "@/lib/heartbeat/staleness";
 
 interface OwnerReferralRow {
   id: string;
@@ -736,6 +740,13 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
                 : null;
               const exhausted = transportRequested && chainExhausted(chain.hops);
               const acceptedHop = chain.hops.find((h) => h.status === "accepted");
+              // Brief 7 Part C: a live transport thread with no
+              // change for 24 hours shows a factual staleness line.
+              const transportStaleness = chainTransportStaleness(
+                chain.hops,
+                transportRequested,
+                new Date()
+              );
               return (
               <li key={chain.chainId} className="rounded-lg border border-border p-3 space-y-3">
                 {chain.hops.length > 1 && (
@@ -781,6 +792,16 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
                 {shopDetails[r.shop_id] && (
                   <MobilityAttributeChips shop={shopDetails[r.shop_id]} />
                 )}
+                {(() => {
+                  // Brief 7 Part C: accepted with no outcome
+                  // reported. Day 7 shows the factual not-reported
+                  // state; day 14 adds Decision 2's claim wording
+                  // with the exact count date.
+                  const outcomeStale = acceptedOutcomeStaleness(r, new Date());
+                  return outcomeStale.ownerMessage ? (
+                    <p className="text-sm">{outcomeStale.ownerMessage}</p>
+                  ) : null;
+                })()}
                 {shopDetails[r.shop_id]?.mobility_notes?.trim() && (
                   <p className="text-xs text-muted-foreground">
                     {shopDetails[r.shop_id].mobility_notes}
@@ -1118,6 +1139,9 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
                       <p className="text-sm font-medium">
                         {TRANSPORT_STATUS_LABELS[tStatus]}
                       </p>
+                    )}
+                    {transportStaleness.stale && (
+                      <p className="text-sm">{transportStaleness.ownerMessage}</p>
                     )}
                     {transport?.note && (
                       <p className="text-sm text-muted-foreground">

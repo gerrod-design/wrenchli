@@ -169,6 +169,17 @@ export function transitDirectionsUrl(destination?: string | null): string {
  *  verified live on smartbus.org 2026-11-27. */
 export const SMART_TRIP_PLANNER_URL = "https://www.smartbus.org/Schedules/Trip-Planner";
 
+/** COTA's own Trip Planner on cota.com, linked unprefilled:
+ *  verified live 2026-11-28 (Brief 7 build) that
+ *  https://www.cota.com/tripplanner/ loads directly as the
+ *  "Trip Planner" page ("Plan Your Next Move with the COTA Trip
+ *  Planner"), while the bare https://www.cota.com homepage is a
+ *  marketing landing page. This constant is the single source of
+ *  truth for the COTA planner target: the Transportation Panel and
+ *  the guided journey plan both read it from here (Brief 7, Part
+ *  D), and the weekly link sweep re-verifies it. */
+export const COTA_TRIP_PLANNER_URL = "https://www.cota.com/tripplanner/";
+
 /** Avis (traditional rental). Prefill parameters are unverified,
  *  so V1 links to Avis's booking home, verified live at build
  *  time. No affiliate parameters. */

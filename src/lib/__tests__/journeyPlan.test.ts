@@ -41,14 +41,14 @@ describe('getTransitOptionForMetro', () => {
   it('returns SMART for detroit', () => {
     expect(getTransitOptionForMetro('detroit')).toMatchObject({
       agencyName: 'SMART',
-      plannerUrl: 'https://www.smartbus.org',
+      plannerUrl: 'https://www.smartbus.org/Schedules/Trip-Planner',
     });
   });
 
   it('returns COTA for columbus', () => {
     expect(getTransitOptionForMetro('columbus')).toMatchObject({
       agencyName: 'COTA',
-      plannerUrl: 'https://www.cota.com',
+      plannerUrl: 'https://www.cota.com/tripplanner/',
     });
   });
 

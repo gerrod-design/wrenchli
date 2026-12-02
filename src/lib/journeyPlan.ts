@@ -1,3 +1,8 @@
+import {
+  COTA_TRIP_PLANNER_URL,
+  SMART_TRIP_PLANNER_URL,
+} from './transportationLinks.ts';
+
 export type BudgetTier = 'low' | 'medium' | 'high';
 export type MetroArea = 'detroit' | 'columbus' | 'other';
 export type JourneyStepKey = 'getting_around' | 'getting_car_there' | 'paying_for_it';
@@ -77,17 +82,23 @@ function getCostFrameKey(dailyDistanceMiles: number): 'short' | 'moderate' | 'lo
  * for metros without a known integration.
  */
 export function getTransitOptionForMetro(metro: MetroArea): TransitOption | null {
+  // Brief 7, Part D: the planner URLs come from the single source
+  // of truth in transportationLinks.ts, the same constants the
+  // Transportation Panel uses, so the two surfaces cannot drift
+  // apart. Before this fix the journey plan sent Detroit riders to
+  // the SMART homepage and Columbus riders to cota.com, both
+  // marketing landing pages instead of the trip planners.
   if (metro === 'detroit') {
     return {
       agencyName: 'SMART',
-      plannerUrl: 'https://www.smartbus.org',
+      plannerUrl: SMART_TRIP_PLANNER_URL,
       metroArea: 'detroit',
     };
   }
   if (metro === 'columbus') {
     return {
       agencyName: 'COTA',
-      plannerUrl: 'https://www.cota.com',
+      plannerUrl: COTA_TRIP_PLANNER_URL,
       metroArea: 'columbus',
     };
   }
