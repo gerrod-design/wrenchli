@@ -149,3 +149,9 @@ verify_jwt = false
 
 [functions.shop-booking-request]
 verify_jwt = false
+
+[functions.resend-webhook]
+verify_jwt = false
+
+[functions.notifications-worker]
+verify_jwt = true
