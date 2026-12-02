@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Ban, CheckCircle, Flag, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import TransportationPanel, { MobilityAttributeChips } from "@/components/TransportationPanel";
+import AskATechThread from "@/components/askatech/AskATechThread";
+import { ASKABLE_STATUSES } from "@/lib/askATech";
 import {
   chainShowsHomeDirections,
   pickPanelShop,
@@ -897,6 +899,13 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
                 tStatus === "unable" &&
                 coverageDisplay != null &&
                 transportHop != null;
+              // Brief 9 (Ask a Tech): the ask surface hangs on the
+              // hop the driver is engaged with (accepted or later).
+              // The thread component renders nothing unless that
+              // shop has opted in.
+              const askHop = chain.hops.find((h) =>
+                (ASKABLE_STATUSES as readonly string[]).includes(h.status),
+              );
               return (
               <li key={chain.chainId} className="rounded-lg border border-border p-3 space-y-3">
                 {chain.hops.length > 1 && (
@@ -1280,6 +1289,9 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
                 )}
               </div>
                 ))}
+                {askHop && (
+                  <AskATechThread referralId={askHop.id} side="owner" />
+                )}
                 {transportRequested && (
                   <div className="rounded-md border border-border bg-muted/30 p-3 space-y-1.5">
                     <p className="text-xs uppercase tracking-wider text-muted-foreground">

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Key, Wrench, HandCoins } from "lucide-react";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
+import AskATechAdminSummary from "@/components/askatech/AskATechAdminSummary";
 import OptimizationEngine from "@/components/OptimizationEngine";
 import ApiKeyManager from "@/components/ApiKeyManager";
 import ApiUsageAnalytics from "@/components/ApiUsageAnalytics";
@@ -328,6 +329,9 @@ export default function AdminDashboard() {
             <StatCard icon={Mail} label="Nominators With Email Consent" value={nominatorsWithConsent} />
           </div>
         </div>
+
+        {/* Ask a Tech pilot feedback (Brief 9) */}
+        <AskATechAdminSummary />
 
         <Tabs defaultValue="finance" className="w-full">
           <TabsList className="flex w-full overflow-x-auto">

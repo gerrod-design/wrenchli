@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Wrench, LogOut, Phone, Mail, User, Clock, CheckCircle2 } from "lucide-react";
+import AskATechSettings from "@/components/askatech/AskATechSettings";
+import AskATechThread from "@/components/askatech/AskATechThread";
 
 // Shop portal v1 (2026-11-17). Built for the person at the front
 // desk: what arrived, what is being asked, what happens when you
@@ -336,6 +338,8 @@ export default function ShopPortal() {
             </p>
           </section>
 
+          <AskATechSettings />
+
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
             <section className="lg:col-span-2 space-y-3">
               <h2 className="font-bold text-foreground">Referrals sent to your shop</h2>
@@ -459,6 +463,12 @@ export default function ShopPortal() {
                       </p>
                     )}
                   </div>
+
+                  <AskATechThread
+                    referralId={job.referral.id}
+                    side="shop"
+                    contextSummary={`${vehicleName(job.package)} · ${job.package.diagnosis_title || "Owner's concern"}`}
+                  />
 
                   {canAnswer && (
                     <div className="border-t border-border pt-4 space-y-3">
