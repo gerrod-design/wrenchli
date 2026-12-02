@@ -8,9 +8,9 @@
 // auto-fixes anything.
 // Never: modifies a link, a page, or any product data.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { LINK_SWEEP_TARGETS } from "../_shared/heartbeat/linkSweepConfig.ts";
-import { evaluateSweepResult } from "../_shared/heartbeat/linkSweep.ts";
-import { sortFindingsForBriefing } from "../_shared/heartbeat/findings.ts";
+import { LINK_SWEEP_TARGETS } from "./linkSweepConfig.ts";
+import { evaluateSweepResult } from "./linkSweep.ts";
+import { sortFindingsForBriefing } from "./findings.ts";
 
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 WrenchliLinkSweep/1.0";

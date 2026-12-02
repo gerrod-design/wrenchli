@@ -2,7 +2,7 @@
 // Trigger: pg_cron job "heartbeat-processor-proof-daily" + manual invoke.
 // Does: fetches cron health rows through the processor_proof_rows RPC,
 // evaluates them with the build's own evaluator
-// (src/lib/heartbeat/processorProof.ts, copied to _shared/heartbeat/),
+// (src/lib/heartbeat/processorProof.ts, bundled copy in this directory),
 // and records any findings in heartbeat_findings, the records the
 // standing briefing reads. Returns the full evaluation as JSON.
 // Never: modifies a job, restarts anything, or takes corrective action.
@@ -10,8 +10,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   evaluateProcessorProof,
   WATCHED_JOBS,
-} from "../_shared/heartbeat/processorProof.ts";
-import { sortFindingsForBriefing } from "../_shared/heartbeat/findings.ts";
+} from "./processorProof.ts";
+import { sortFindingsForBriefing } from "./findings.ts";
 
 Deno.serve(async (_req) => {
   const supabase = createClient(
