@@ -6,6 +6,7 @@ import { buildJourneyPlan } from '@/lib/journeyPlan';
 const mockState = vi.hoisted(() => ({
   plan: null as any,
   contracts: [] as any[],
+  coverage: null as any,
 }));
 
 vi.mock('@/lib/journeyPlanData', () => ({
@@ -13,6 +14,8 @@ vi.mock('@/lib/journeyPlanData', () => ({
   getServiceContracts: vi.fn(async () => mockState.contracts),
   saveJourneyPlan: vi.fn(async () => mockState.plan),
   saveServiceContract: vi.fn(async () => mockState.contracts[0]),
+  getRoadsideCoverage: vi.fn(async () => mockState.coverage),
+  saveRoadsideCoverage: vi.fn(async () => mockState.coverage),
 }));
 
 const planInput = {
@@ -62,6 +65,7 @@ describe('JourneyPlanSection', () => {
   beforeEach(() => {
     mockState.plan = null;
     mockState.contracts = [];
+    mockState.coverage = null;
   });
 
   it('renders the empty state with form and no coverage banner', async () => {

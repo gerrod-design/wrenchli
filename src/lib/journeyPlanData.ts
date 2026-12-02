@@ -1,5 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { JourneyPlan, JourneySituationInput, JourneyStepKey } from "./journeyPlan";
+import {
+  validateRoadsideProviderName,
+  type RoadsideProvider,
+} from "./roadsideCoverage";
 
 export interface JourneyPlanRow {
   id: string;
@@ -156,6 +160,68 @@ export async function saveServiceContract(
 
   if (error) throw error;
   return data as VehicleServiceContractRow;
+}
+
+/**
+ * Mobility Brief 4: the vehicle's roadside coverage record. The
+ * fields live on the user_vehicles row itself (migration
+ * 20261128120000); unlike the journey tables above, user_vehicles
+ * is in the generated types, so these use the typed client.
+ */
+export interface RoadsideCoverageRow {
+  has_roadside_coverage: boolean;
+  roadside_provider: string | null;
+  roadside_provider_name: string | null;
+}
+
+export interface RoadsideCoverageInput {
+  hasCoverage: boolean;
+  provider: RoadsideProvider | null;
+  providerName?: string;
+}
+
+export async function getRoadsideCoverage(
+  vehicleId: string
+): Promise<RoadsideCoverageRow | null> {
+  const { data, error } = await supabase
+    .from('user_vehicles')
+    .select('has_roadside_coverage, roadside_provider, roadside_provider_name')
+    .eq('id', vehicleId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return (data as RoadsideCoverageRow | null) ?? null;
+}
+
+export async function saveRoadsideCoverage(
+  vehicleId: string,
+  input: RoadsideCoverageInput
+): Promise<RoadsideCoverageRow> {
+  // Hard rule (Brief 4): the provider NAME is validated here as
+  // well as in the form, so no caller can save an entry carrying
+  // a membership, policy, or account number. Turning coverage off
+  // clears the provider fields with it.
+  const name = input.hasCoverage ? (input.providerName?.trim() ?? '') : '';
+  if (name) {
+    const validation = validateRoadsideProviderName(name);
+    if (!validation.ok) {
+      throw new Error(validation.reason ?? 'That provider name cannot be saved.');
+    }
+  }
+  const row: RoadsideCoverageRow = {
+    has_roadside_coverage: input.hasCoverage,
+    roadside_provider: input.hasCoverage ? input.provider : null,
+    roadside_provider_name: name || null,
+  };
+  const { data, error } = await supabase
+    .from('user_vehicles')
+    .update(row)
+    .eq('id', vehicleId)
+    .select('has_roadside_coverage, roadside_provider, roadside_provider_name')
+    .single();
+
+  if (error) throw error;
+  return data as RoadsideCoverageRow;
 }
 
 export async function getShopCapabilities(shopId: string): Promise<string[]> {

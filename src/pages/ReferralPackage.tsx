@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { TRANSPORT_STATUS_LABELS } from "@/lib/referralTransport";
+import { roadsideProviderDisplay } from "@/lib/roadsideCoverage";
 import {
   COMPARISON_VERDICTS,
   INSPECTION_CHECKLIST_VERSION,
@@ -73,6 +74,14 @@ interface ReferralData {
   // the package, visible to the addressed shop before it decides.
   transport_requested?: boolean;
   transport_note?: string | null;
+  // Mobility Brief 4: the arrangement mode, and the owner's
+  // roadside coverage AS RECORDED in their Garage (provider kind
+  // plus the owner-typed name; never an identifier — none exists).
+  transport_mode?: string | null;
+  roadside_coverage?: {
+    provider: string | null;
+    provider_name: string | null;
+  } | null;
   // Referral Lifecycle Phase 1: the token RPC never returns the owner's
   // name, email, or phone. It does return the currently addressed
   // shop_referrals hop (if any) and that shop's name.
@@ -835,6 +844,16 @@ export default function ReferralPackage() {
         data.active_referral.transport_status as keyof typeof TRANSPORT_STATUS_LABELS
       ]
     : undefined;
+  // Mobility Brief 4: the owner-arranged branch of the transport
+  // section. The provider is shown as recorded in the owner's
+  // Garage; when no coverage record resolved for this package,
+  // the line names no provider rather than guessing one.
+  const ownerArranged = data.transport_mode === "owner_arranged";
+  const roadsideProviderAsRecorded =
+    roadsideProviderDisplay(
+      data.roadside_coverage?.provider,
+      data.roadside_coverage?.provider_name
+    ) ?? "their roadside provider";
 
   return (
     <main className="pb-[60px] md:pb-0">
@@ -982,15 +1001,34 @@ export default function ReferralPackage() {
             {data.transport_requested && data.active_referral.status !== "outcome_reported" && (
               <div className="rounded-lg border border-border bg-background p-4 space-y-2">
                 <h3 className="font-heading text-base font-bold">Pickup and delivery requested</h3>
-                <p className="text-sm text-muted-foreground">
-                  This car can&rsquo;t be driven. The owner is asking your shop to
-                  arrange pickup and delivery.
-                </p>
+                {ownerArranged ? (
+                  /* Brief 4: the owner-arranged statement leads the
+                     section, and the shop's transport action
+                     controls are hidden — the thread stays visible
+                     below, but the shop must not dispatch a tow. */
+                  <p className="text-sm font-medium">
+                    Owner is arranging their own tow (roadside coverage:{" "}
+                    {roadsideProviderAsRecorded}, as recorded in their Garage).
+                    Do not dispatch a tow for this vehicle.
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    This car can&rsquo;t be driven. The owner is asking your shop to
+                    arrange pickup and delivery.
+                  </p>
+                )}
                 {data.transport_note && (
                   <p className="text-sm">Owner&rsquo;s note: {data.transport_note}</p>
                 )}
                 {data.active_referral.status === "accepted" &&
-                  (data.shop?.offers_pickup_delivery === false ? (
+                  (ownerArranged ? (
+                    <p className="text-sm">
+                      Transport status:{" "}
+                      <span className="font-medium">
+                        {transportLabel ?? "Pickup requested"}
+                      </span>
+                    </p>
+                  ) : data.shop?.offers_pickup_delivery === false ? (
                     <p className="text-sm text-muted-foreground">
                       Your shop has not told Wrenchli it offers pickup and delivery,
                       so pickup and delivery can&rsquo;t be arranged here.
@@ -1131,7 +1169,10 @@ export default function ReferralPackage() {
                       placeholder="e.g. 425"
                     />
                   </div>
-                  {data.transport_requested && (
+                  {/* Brief 4: an owner-arranged tow has no shop
+                      transport charge — the field is not shown,
+                      and the outcome RPC records none. */}
+                  {data.transport_requested && !ownerArranged && (
                     <div>
                       <label htmlFor="outcome-transport-cost" className="block text-sm font-medium mb-1">Pickup/delivery cost (USD, optional)</label>
                       <input

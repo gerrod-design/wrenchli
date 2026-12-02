@@ -28,16 +28,24 @@ import {
 } from "@/config/inspection";
 import {
   TRANSPORT_LIABILITY_LINE,
+  TRANSPORT_OWNER_ARRANGED_LIABILITY_LINE,
+  TRANSPORT_OWNER_SAFETY_LINE,
   TRANSPORT_SAFETY_LINE,
   TRANSPORT_STATUS_LABELS,
   chainExhausted,
   chainTransportCharge,
   chainTransportStatus,
+  type TransportMode,
 } from "@/lib/referralTransport";
 import {
   acceptedOutcomeStaleness,
   chainTransportStaleness,
 } from "@/lib/heartbeat/staleness";
+import {
+  findRoadsideCoverage,
+  roadsideProviderDisplay,
+  type CoverageVehicleLike,
+} from "@/lib/roadsideCoverage";
 
 interface OwnerReferralRow {
   id: string;
@@ -105,6 +113,29 @@ function hopOutcome(row: OwnerReferralRow): string {
     default:
       return row.status;
   }
+}
+
+/**
+ * Brief 4: the hop that carries the chain's transport thread —
+ * the same preference chainTransportStatus applies (the hop that
+ * took the car first, then the active hop, then the latest with a
+ * thread). Owner transport writes land on this hop; the RPCs
+ * resolve the chain's accepted hop server-side from its id.
+ */
+function pickTransportHop(hops: OwnerReferralRow[]): OwnerReferralRow | null {
+  const ordered = [...hops].sort(
+    (a, b) => a.preference_order - b.preference_order
+  );
+  const withThread = ordered.filter((h) => h.transport_status != null);
+  return (
+    withThread.find((h) =>
+      ["accepted", "outcome_reported", "completed"].includes(h.status)
+    ) ??
+    withThread.find((h) => h.status === "sent" || h.status === "viewed") ??
+    withThread[withThread.length - 1] ??
+    ordered.find((h) => h.status === "accepted") ??
+    null
+  );
 }
 
 /** When the hop reached its current state (best available timestamp). */
@@ -459,9 +490,14 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
   const [packageZips, setPackageZips] = useState<Record<string, string | null>>({});
   // Mobility Brief 3: each package's transport request (flag + the
   // owner's note), shown alongside the chain it rides on.
+  // Mobility Brief 4 adds the arrangement mode.
   const [packageTransport, setPackageTransport] = useState<
-    Record<string, { requested: boolean; note: string | null }>
+    Record<string, { requested: boolean; note: string | null; mode: string }>
   >({});
+  // Mobility Brief 4: the owner's vehicle coverage records, used
+  // to attribute roadside coverage to a package's car for the
+  // owner-arranged thread and the unable fallback.
+  const [ownerVehicles, setOwnerVehicles] = useState<CoverageVehicleLike[]>([]);
   // Mobility Brief 2: inspection reports by referral id, and the
   // full package rows (the conversion action prefills a repair
   // package from the inspection findings).
@@ -585,7 +621,7 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
     if (packageIds.length > 0) {
       const { data: packages } = await supabase
         .from("referral_packages")
-        .select("id, zip_code, transport_requested, transport_note, vehicle_year, vehicle_make, vehicle_model, vehicle_trim, vin, diagnosis_title, diagnosis_code, diagnosis_urgency, diagnosis_details, diy_feasibility, estimated_cost_low, estimated_cost_high, cost_estimate_details, metro_area, photo_urls, audio_clip_url, video_frame_urls, chat_summary, customer_notes")
+        .select("id, zip_code, transport_requested, transport_note, transport_mode, vehicle_year, vehicle_make, vehicle_model, vehicle_trim, vin, diagnosis_title, diagnosis_code, diagnosis_urgency, diagnosis_details, diy_feasibility, estimated_cost_low, estimated_cost_high, cost_estimate_details, metro_area, photo_urls, audio_clip_url, video_frame_urls, chat_summary, customer_notes")
         .in("id", packageIds);
       if (packages) {
         setPackageFull(
@@ -603,11 +639,22 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
               {
                 requested: p.transport_requested === true,
                 note: p.transport_note ?? null,
+                mode: p.transport_mode ?? "shop_arranged",
               },
             ])
           )
         );
       }
+    }
+
+    // Mobility Brief 4: the owner's own vehicle records (RLS
+    // scopes this to the signed-in owner). Only the coverage
+    // fields are read — no identifier exists on the record.
+    const { data: vehicles } = await supabase
+      .from("user_vehicles")
+      .select("id, vin, has_roadside_coverage, roadside_provider, roadside_provider_name");
+    if (vehicles) {
+      setOwnerVehicles(vehicles as unknown as CoverageVehicleLike[]);
     }
   }, [packageId]);
 
@@ -641,6 +688,75 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
     } catch (e) {
       console.error(`Referral ${action} failed:`, e);
       toast.error(`Failed to ${action} this referral.`);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  /**
+   * Brief 4: advance the owner-arranged transport thread. Owner
+   * writes on shop_referrals go through SECURITY DEFINER owner
+   * RPCs (Phase 1 has no direct UPDATE policy), so this calls
+   * set_owner_referral_transport — the same pattern as
+   * request_referral_transport and stop_referral_chain.
+   */
+  const advanceTransport = async (
+    referralId: string,
+    status: "owner_booked" | "picked_up"
+  ) => {
+    setBusyId(referralId);
+    try {
+      const { data, error } = await supabase.rpc(
+        "set_owner_referral_transport" as any,
+        { p_referral_id: referralId, p_status: status } as any
+      );
+      if (error) throw error;
+      const result = data as any;
+      if (result && result.ok === false) {
+        toast.error(
+          `Could not update the tow status (${result.reason || "unknown error"}).`
+        );
+      } else {
+        toast.success(
+          status === "owner_booked"
+            ? "Tow booked with your provider."
+            : "Marked as picked up."
+        );
+      }
+      await load();
+    } catch (e) {
+      console.error("Set owner transport failed:", e);
+      toast.error("Failed to update the tow status.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  /**
+   * Brief 4: the unable fallback — one tap switches a failed
+   * shop-arranged request to owner-arranged and opens the owner
+   * thread (switch_referral_transport_to_owner).
+   */
+  const switchToOwnerTow = async (referralId: string) => {
+    setBusyId(referralId);
+    try {
+      const { data, error } = await supabase.rpc(
+        "switch_referral_transport_to_owner" as any,
+        { p_referral_id: referralId } as any
+      );
+      if (error) throw error;
+      const result = data as any;
+      if (result && result.ok === false) {
+        toast.error(
+          `Could not switch to your own tow (${result.reason || "unknown error"}).`
+        );
+      } else {
+        toast.success("You are arranging your own tow now.");
+      }
+      await load();
+    } catch (e) {
+      console.error("Switch to owner tow failed:", e);
+      toast.error("Failed to switch to your own tow.");
     } finally {
       setBusyId(null);
     }
@@ -732,13 +848,28 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
               // request lives on the package; the status and the
               // shop's stated charge come from the hop that carries
               // them (accepted / outcome / completed first).
+              // Mobility Brief 4: the arrangement mode rides on the
+              // package too. The owner-arranged branch resolves
+              // through the same derivation and never shows a shop
+              // transport charge.
               const transport = packageTransport[chain.hops[0].package_id];
               const transportRequested = transport?.requested === true;
-              const tStatus = chainTransportStatus(chain.hops, transportRequested);
-              const tCharge = transportRequested
-                ? chainTransportCharge(chain.hops)
-                : null;
-              const exhausted = transportRequested && chainExhausted(chain.hops);
+              const tMode: TransportMode =
+                transport?.mode === "owner_arranged"
+                  ? "owner_arranged"
+                  : "shop_arranged";
+              const ownerArranged = tMode === "owner_arranged";
+              const tStatus = chainTransportStatus(
+                chain.hops,
+                transportRequested,
+                tMode
+              );
+              const tCharge =
+                transportRequested && !ownerArranged
+                  ? chainTransportCharge(chain.hops)
+                  : null;
+              const exhausted =
+                transportRequested && !ownerArranged && chainExhausted(chain.hops);
               const acceptedHop = chain.hops.find((h) => h.status === "accepted");
               // Brief 7 Part C: a live transport thread with no
               // change for 24 hours shows a factual staleness line.
@@ -747,6 +878,25 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
                 transportRequested,
                 new Date()
               );
+              const transportHop = pickTransportHop(chain.hops);
+              // Brief 4 unable fallback: coverage on file for THIS
+              // package's car, as recorded (conservative matching).
+              const pkgForCoverage = packageFull[chain.hops[0].package_id];
+              const coverageOnFile = findRoadsideCoverage(
+                ownerVehicles,
+                pkgForCoverage ?? {}
+              );
+              const coverageDisplay = coverageOnFile
+                ? roadsideProviderDisplay(
+                    coverageOnFile.provider,
+                    coverageOnFile.providerName
+                  )
+                : null;
+              const showUnableFallback =
+                !ownerArranged &&
+                tStatus === "unable" &&
+                coverageDisplay != null &&
+                transportHop != null;
               return (
               <li key={chain.chainId} className="rounded-lg border border-border p-3 space-y-3">
                 {chain.hops.length > 1 && (
@@ -1135,6 +1285,25 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
                     <p className="text-xs uppercase tracking-wider text-muted-foreground">
                       Pickup and delivery
                     </p>
+                    {showUnableFallback && transportHop && (
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">
+                          The shop could not arrange pickup. You have{" "}
+                          {coverageDisplay} roadside coverage on file for this
+                          car.
+                        </p>
+                        <Button
+                          size="sm"
+                          onClick={() => void switchToOwnerTow(transportHop.id)}
+                          disabled={busyId === transportHop.id}
+                        >
+                          {busyId === transportHop.id && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Arrange my own tow with my provider
+                        </Button>
+                      </div>
+                    )}
                     {tStatus && (
                       <p className="text-sm font-medium">
                         {TRANSPORT_STATUS_LABELS[tStatus]}
@@ -1155,14 +1324,59 @@ export default function OwnerReferralStatus({ packageId, className }: OwnerRefer
                       </p>
                     )}
                     <p className="text-xs text-muted-foreground">
-                      {TRANSPORT_LIABILITY_LINE}
+                      {ownerArranged
+                        ? TRANSPORT_OWNER_ARRANGED_LIABILITY_LINE
+                        : TRANSPORT_LIABILITY_LINE}
                     </p>
-                    {tStatus === "arranged" && (
+                    {!ownerArranged && tStatus === "arranged" && (
                       <p className="text-xs text-muted-foreground">
                         {TRANSPORT_SAFETY_LINE}
                       </p>
                     )}
-                    {tStatus === "unable" && (
+                    {ownerArranged && tStatus === "owner_booked" && (
+                      <p className="text-xs text-muted-foreground">
+                        {TRANSPORT_OWNER_SAFETY_LINE}
+                      </p>
+                    )}
+                    {ownerArranged && transportHop && tStatus === "requested" && (
+                      <div>
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            void advanceTransport(transportHop.id, "owner_booked")
+                          }
+                          disabled={busyId === transportHop.id}
+                        >
+                          {busyId === transportHop.id && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Tow booked with your provider
+                        </Button>
+                      </div>
+                    )}
+                    {ownerArranged && transportHop && tStatus === "owner_booked" && (
+                      <div>
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            void advanceTransport(transportHop.id, "picked_up")
+                          }
+                          disabled={busyId === transportHop.id}
+                        >
+                          {busyId === transportHop.id && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Car picked up
+                        </Button>
+                      </div>
+                    )}
+                    {ownerArranged && tStatus === "picked_up" && (
+                      <p className="text-sm text-muted-foreground">
+                        Your provider has picked up the car. The shop is
+                        expecting it.
+                      </p>
+                    )}
+                    {tStatus === "unable" && !showUnableFallback && (
                       <p className="text-sm">
                         The shop could not arrange pickup and delivery. Your repair
                         referral is still in place.

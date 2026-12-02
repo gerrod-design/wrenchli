@@ -27,6 +27,14 @@ import {
   splitTimelineEvents,
   weakPointCheckKey,
 } from "@/lib/garageRecord";
+import {
+  ROADSIDE_NO_NUMBER_LINE,
+  ROADSIDE_PROVIDER_NAME_PLACEHOLDER,
+  ROADSIDE_PROVIDERS,
+  roadsideProviderDisplay,
+  validateRoadsideProviderName,
+  type RoadsideProvider,
+} from "@/lib/roadsideCoverage";
 import type { AddTimelineInput, AttachDocumentInput } from "@/hooks/useVehicleRecord";
 import type { RecallAlert } from "@/hooks/useVehicleRecalls";
 import type {
@@ -334,6 +342,138 @@ export function DocumentAttachForm({
       <Button type="submit" disabled={saving}>
         <Paperclip className="mr-2 h-4 w-4" />
         {saving ? "Saving..." : "Attach document"}
+      </Button>
+    </form>
+  );
+}
+
+/** The saved shape of the roadside coverage entry. Exactly three
+ *  fields — hasCoverage, provider, providerName — by design: there
+ *  is no membership, policy, or account field anywhere in it
+ *  (Mobility Brief 4 hard rule). */
+export interface RoadsideCoverageValue {
+  hasCoverage: boolean;
+  provider: RoadsideProvider | null;
+  providerName: string;
+}
+
+/**
+ * Mobility Brief 4: the roadside coverage entry on the vehicle
+ * record, beside the service-contract area. Records only that
+ * coverage exists, the provider kind, and an owner-typed provider
+ * name. The name is validated at entry time (hard rule): entries
+ * carrying numbers or identifier words are rejected with the
+ * reason shown and cannot be saved.
+ */
+export function RoadsideCoverageForm({
+  initial,
+  onSave,
+}: {
+  initial?: RoadsideCoverageValue | null;
+  onSave: (value: RoadsideCoverageValue) => Promise<void>;
+}) {
+  const [hasCoverage, setHasCoverage] = useState(initial?.hasCoverage ?? false);
+  const [provider, setProvider] = useState<RoadsideProvider | "">(
+    initial?.provider ?? "",
+  );
+  const [providerName, setProviderName] = useState(initial?.providerName ?? "");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const nameValidation = validateRoadsideProviderName(providerName);
+  const nameNeeded = provider === "other";
+  const canSave =
+    !hasCoverage ||
+    (provider !== "" &&
+      nameValidation.ok &&
+      (!nameNeeded || providerName.trim() !== ""));
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setMessage("");
+    if (!canSave) {
+      if (!nameValidation.ok) {
+        setMessage(nameValidation.reason ?? "That provider name cannot be saved.");
+      } else if (nameNeeded && providerName.trim() === "") {
+        setMessage("Enter the name of your roadside provider.");
+      } else {
+        setMessage("Choose who provides your roadside coverage.");
+      }
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave({
+        hasCoverage,
+        provider: hasCoverage && provider !== "" ? provider : null,
+        providerName: hasCoverage ? providerName.trim() : "",
+      });
+      setMessage("Roadside coverage saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save roadside coverage.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          id="roadside-has-coverage"
+          type="checkbox"
+          checked={hasCoverage}
+          onChange={(event) => setHasCoverage(event.target.checked)}
+          className="mt-0.5"
+        />
+        <span className="font-medium">I have roadside coverage for this car</span>
+      </label>
+      <p className="text-xs text-muted-foreground">{ROADSIDE_NO_NUMBER_LINE}</p>
+      {hasCoverage && (
+        <>
+          <div className="space-y-1">
+            <Label htmlFor="roadside-provider">Who provides it?</Label>
+            <select
+              id="roadside-provider"
+              className={selectClassName()}
+              value={provider}
+              onChange={(event) => setProvider(event.target.value as RoadsideProvider | "")}
+            >
+              <option value="">Choose a provider</option>
+              {ROADSIDE_PROVIDERS.map((item) => (
+                <option key={item.value} value={item.value}>{item.label}</option>
+              ))}
+            </select>
+          </div>
+          {provider !== "" && (
+            <div className="space-y-1">
+              <Label htmlFor="roadside-provider-name">
+                Provider name{nameNeeded ? " *" : " (optional)"}
+              </Label>
+              <Input
+                id="roadside-provider-name"
+                value={providerName}
+                onChange={(event) => setProviderName(event.target.value)}
+                placeholder={ROADSIDE_PROVIDER_NAME_PLACEHOLDER}
+              />
+              {!nameValidation.ok && (
+                <p className="text-xs text-destructive" role="alert">
+                  {nameValidation.reason}
+                </p>
+              )}
+            </div>
+          )}
+          {provider !== "" && nameValidation.ok && (
+            <p className="text-xs text-muted-foreground">
+              On file as: {roadsideProviderDisplay(provider, providerName) ?? provider}
+              {" "}(as recorded by you)
+            </p>
+          )}
+        </>
+      )}
+      {message && <p className="text-xs text-muted-foreground" role="status">{message}</p>}
+      <Button type="submit" disabled={saving} variant="outline">
+        {saving ? "Saving..." : "Save roadside coverage"}
       </Button>
     </form>
   );

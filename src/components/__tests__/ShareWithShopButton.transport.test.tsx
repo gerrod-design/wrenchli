@@ -174,6 +174,62 @@ describe("ShareWithShopButton (pilot) — Mobility Brief 3 transport request", (
     ).toBeInTheDocument();
   });
 
+  it("lets the owner choose owner-arranged and writes transport_mode on the package (Brief 4)", async () => {
+    inserts.referral_packages.length = 0;
+    inserts.shop_referrals.length = 0;
+    render(<ShareWithShopButton pilot diagnosisTitle="Engine will not start" />);
+
+    await screen.findByText("Zebra Auto");
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /This car can.t be driven — I need pickup and delivery/,
+      })
+    );
+
+    // Default is shop-arranged with the Brief 3 liability line.
+    expect(screen.getByText(LIABILITY)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("radio", {
+        name: /I have roadside coverage and will arrange my own tow\./,
+      })
+    );
+
+    // The owner-arranged liability line replaces the shop one, and
+    // the shop-side pickup filter disappears (the shop need not
+    // offer pickup when the owner books the tow).
+    expect(
+      screen.getByText(
+        "You arrange the tow with your provider; the shop is expecting your vehicle."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(LIABILITY)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", {
+        name: /Only show shops that offer pickup and delivery/,
+      })
+    ).not.toBeInTheDocument();
+    // No no-offer warning in owner mode, even for a non-offering pick.
+    fireEvent.click(screen.getByRole("button", { name: /Aardvark Auto/ }));
+    expect(
+      screen.queryByText(
+        "None of the shops you chose has said it offers pickup and delivery."
+      )
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Send to first-choice shop/ }));
+
+    await screen.findByText("Referral Package Created!");
+    expect(inserts.referral_packages[0]).toMatchObject({
+      transport_requested: true,
+      transport_mode: "owner_arranged",
+    });
+    expect(inserts.shop_referrals[0]).toMatchObject({
+      shop_id: "shop-no",
+      transport_status: "requested",
+    });
+  });
+
   it("leaves the package untouched when the request is off", async () => {
     inserts.referral_packages.length = 0;
     inserts.shop_referrals.length = 0;

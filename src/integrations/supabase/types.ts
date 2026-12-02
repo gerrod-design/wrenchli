@@ -2074,6 +2074,7 @@ export type Database = {
           photo_urls: string[] | null
           quote_request_id: string | null
           token: string
+          transport_mode: string
           transport_note: string | null
           transport_requested: boolean
           user_id: string | null
@@ -2109,6 +2110,7 @@ export type Database = {
           photo_urls?: string[] | null
           quote_request_id?: string | null
           token?: string
+          transport_mode?: string
           transport_note?: string | null
           transport_requested?: boolean
           user_id?: string | null
@@ -2144,6 +2146,7 @@ export type Database = {
           photo_urls?: string[] | null
           quote_request_id?: string | null
           token?: string
+          transport_mode?: string
           transport_note?: string | null
           transport_requested?: boolean
           user_id?: string | null
@@ -3439,6 +3442,7 @@ export type Database = {
           driving_style: string | null
           engine: string | null
           fuel_type: string | null
+          has_roadside_coverage: boolean
           id: string
           is_active: boolean | null
           is_primary: boolean | null
@@ -3451,6 +3455,8 @@ export type Database = {
           purchase_date: string | null
           purchase_mileage: number | null
           purchase_price: number | null
+          roadside_provider: string | null
+          roadside_provider_name: string | null
           transmission: string | null
           trim: string | null
           updated_at: string
@@ -3468,6 +3474,7 @@ export type Database = {
           driving_style?: string | null
           engine?: string | null
           fuel_type?: string | null
+          has_roadside_coverage?: boolean
           id?: string
           is_active?: boolean | null
           is_primary?: boolean | null
@@ -3480,6 +3487,8 @@ export type Database = {
           purchase_date?: string | null
           purchase_mileage?: number | null
           purchase_price?: number | null
+          roadside_provider?: string | null
+          roadside_provider_name?: string | null
           transmission?: string | null
           trim?: string | null
           updated_at?: string
@@ -3497,6 +3506,7 @@ export type Database = {
           driving_style?: string | null
           engine?: string | null
           fuel_type?: string | null
+          has_roadside_coverage?: boolean
           id?: string
           is_active?: boolean | null
           is_primary?: boolean | null
@@ -3509,6 +3519,8 @@ export type Database = {
           purchase_date?: string | null
           purchase_mileage?: number | null
           purchase_price?: number | null
+          roadside_provider?: string | null
+          roadside_provider_name?: string | null
           transmission?: string | null
           trim?: string | null
           updated_at?: string

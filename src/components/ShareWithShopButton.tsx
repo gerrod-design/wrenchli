@@ -6,7 +6,11 @@ import { toast } from "sonner";
 import { trackPlausibleEvent } from "@/lib/analytics";
 import TransportationPanel, { MobilityAttributeChips } from "@/components/TransportationPanel";
 import type { MobilityShop } from "@/lib/transportationLinks";
-import { TRANSPORT_LIABILITY_LINE } from "@/lib/referralTransport";
+import {
+  TRANSPORT_LIABILITY_LINE,
+  TRANSPORT_OWNER_ARRANGED_LIABILITY_LINE,
+  type TransportMode,
+} from "@/lib/referralTransport";
 import { INSPECTION_PRIVACY_DISCLOSURE } from "@/config/inspection";
 
 interface ShareWithShopProps {
@@ -93,6 +97,10 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
   const [needsTransport, setNeedsTransport] = useState(false);
   const [transportNote, setTransportNote] = useState("");
   const [onlyPickupShops, setOnlyPickupShops] = useState(false);
+  // Mobility Brief 4: who arranges the tow — the shop (Brief 3,
+  // the default) or the owner through their own roadside
+  // coverage. The choice rides on the package as transport_mode.
+  const [transportMode, setTransportMode] = useState<TransportMode>("shop_arranged");
 
   // Mobility Brief 2 (inspection mode): the visit details and the
   // three minimum items. The minimum items are written ONLY to
@@ -163,11 +171,17 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
     (s) => s.offers_pickup_delivery === true
   );
   const showNoOfferNotice =
-    needsTransport && selectedShopIds.length > 0 && !anySelectedOffersPickup;
+    needsTransport &&
+    transportMode === "shop_arranged" &&
+    selectedShopIds.length > 0 &&
+    !anySelectedOffersPickup;
   const displayShops = (() => {
     if (!shops) return [];
     let list = shops;
-    if (needsTransport) {
+    // Brief 4: the offering-first sort and the pickup filter are
+    // shop-arranged concepts; an owner arranging their own tow
+    // does not need the shop to offer pickup at all.
+    if (needsTransport && transportMode === "shop_arranged") {
       list = [...list].sort(
         (a, b) =>
           Number(b.offers_pickup_delivery === true) -
@@ -182,7 +196,7 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
 
   const createPackage = async (
     userId: string,
-    transport?: { requested: boolean; note: string | null }
+    transport?: { requested: boolean; note: string | null; mode: TransportMode }
   ) => {
     // Privacy (Phase 1, locked): customer_name / customer_email /
     // customer_phone are never written to referral_packages here.
@@ -200,6 +214,9 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
           ? {
               transport_requested: transport.requested,
               transport_note: transport.note,
+              // Brief 4: the arrangement choice rides on the
+              // package beside the request.
+              transport_mode: transport.mode,
             }
           : {}),
         diagnosis_title: props.diagnosisTitle,
@@ -296,6 +313,7 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
           : {
               requested: needsTransport,
               note: needsTransport ? transportNote.trim() || null : null,
+              mode: transportMode,
             }
       );
 
@@ -396,9 +414,11 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
         {addressedNote && <p className="text-xs text-muted-foreground">{addressedNote}</p>}
         {props.pilot && needsTransport && (
           <p className="text-xs text-muted-foreground">
-            {anySelectedOffersPickup
-              ? `Pickup and delivery requested. ${TRANSPORT_LIABILITY_LINE}`
-              : "None of the shops you chose has said it offers pickup and delivery. Your pickup and delivery request still goes with your package, and each shop will see it."}
+            {transportMode === "owner_arranged"
+              ? `Pickup and delivery requested. ${TRANSPORT_OWNER_ARRANGED_LIABILITY_LINE}`
+              : anySelectedOffersPickup
+                ? `Pickup and delivery requested. ${TRANSPORT_LIABILITY_LINE}`
+                : "None of the shops you chose has said it offers pickup and delivery. Your pickup and delivery request still goes with your package, and each shop will see it."}
           </p>
         )}
         <p className="text-xs text-muted-foreground">
@@ -556,8 +576,34 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
               </label>
               {needsTransport && (
                 <>
+                  <div className="space-y-1">
+                    <label className="flex items-start gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="transport-mode"
+                        checked={transportMode === "shop_arranged"}
+                        onChange={() => setTransportMode("shop_arranged")}
+                        className="mt-0.5"
+                      />
+                      <span>The shop arranges pickup and delivery</span>
+                    </label>
+                    <label className="flex items-start gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="transport-mode"
+                        checked={transportMode === "owner_arranged"}
+                        onChange={() => setTransportMode("owner_arranged")}
+                        className="mt-0.5"
+                      />
+                      <span>
+                        I have roadside coverage and will arrange my own tow.
+                      </span>
+                    </label>
+                  </div>
                   <p className="text-xs text-muted-foreground">
-                    {TRANSPORT_LIABILITY_LINE}
+                    {transportMode === "owner_arranged"
+                      ? TRANSPORT_OWNER_ARRANGED_LIABILITY_LINE
+                      : TRANSPORT_LIABILITY_LINE}
                   </p>
                   <label className="block text-xs text-muted-foreground">
                     Where the car sits, and anything the driver should know
@@ -569,14 +615,16 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
                       className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground"
                     />
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      checked={onlyPickupShops}
-                      onChange={(e) => setOnlyPickupShops(e.target.checked)}
-                    />
-                    Only show shops that offer pickup and delivery
-                  </label>
+                  {transportMode === "shop_arranged" && (
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={onlyPickupShops}
+                        onChange={(e) => setOnlyPickupShops(e.target.checked)}
+                      />
+                      Only show shops that offer pickup and delivery
+                    </label>
+                  )}
                   {showNoOfferNotice && (
                     <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
                       None of the shops you chose has said it offers pickup and
