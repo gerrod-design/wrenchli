@@ -51,7 +51,7 @@ const KEYED_CALLER: CallerResolution = {
 
 interface MockOptions {
   usage?: { callsLastMinute: number; distinctTargetsLastHour: number };
-  transitionEndsAt?: string | null;
+  keylessUsage?: { callsLastDay: number; retryAfterSeconds: number };
 }
 
 function mockDeps(result: DownstreamResult | Error, options: MockOptions = {}) {
@@ -74,14 +74,12 @@ function mockDeps(result: DownstreamResult | Error, options: MockOptions = {}) {
     },
     getUsage: () =>
       Promise.resolve(options.usage ?? { callsLastMinute: 0, distinctTargetsLastHour: 0 }),
+    getKeylessUsage: () =>
+      Promise.resolve(options.keylessUsage ?? { callsLastDay: 0, retryAfterSeconds: 3600 }),
     logCall: (entry) => {
       log.push(entry);
       return Promise.resolve();
     },
-    transitionEndsAt:
-      options.transitionEndsAt === undefined
-        ? "2999-01-01T00:00:00.000Z"
-        : options.transitionEndsAt,
   });
   return { handler, calls, log };
 }
@@ -415,6 +413,14 @@ Deno.test("price check requires a key from launch (keyless is refused with instr
   const body = await res.json();
   assertEquals(body.result.isError, true);
   assertStringIncludes(body.result.content[0].text, "free Wrenchli API key");
+  // The denial is agent-actionable without parsing prose.
+  const structured = body.result.structuredContent;
+  assertEquals(structured.error, "key_required");
+  assertEquals(structured.key_required, true);
+  assertEquals(structured.tool, "check_repair_price");
+  assertEquals(structured.key_url, "https://www.wrenchli.net/mcp-keys");
+  assertStringIncludes(structured.auth, "Authorization: Bearer");
+  assertStringIncludes(structured.unlocks, "price ranges");
   assertEquals(log.length, 0);
 });
 
@@ -431,26 +437,44 @@ Deno.test("an unrecognized key is refused on every tool", async () => {
   assertStringIncludes(assessBody.result.content[0].text, "not recognized");
 });
 
-Deno.test("keyless assessment inside the transition window is answered and counted separately", async () => {
+Deno.test("keyless assessment is answered permanently and counted separately", async () => {
   const { handler, log } = mockDeps({ status: 200, body: SUCCESS_BODY });
   const res = await handler(toolCall(28, "assess_vehicle_symptoms", VALID_ARGS));
   const body = await res.json();
   assertEquals(body.result.isError, false);
   assertEquals(log.length, 1);
-  assertEquals(log[0].callerKind, "keyless_transition");
+  assertEquals(log[0].callerKind, "keyless");
   assertEquals(log[0].keyId, null);
+  assertEquals(typeof log[0].sourceHash, "string");
 });
 
-Deno.test("keyless assessment after the transition window closes is refused", async () => {
+Deno.test("keyless assessment past the per-source daily cap gets the structured limit answer", async () => {
   const { handler, log } = mockDeps(
     { status: 200, body: SUCCESS_BODY },
-    { transitionEndsAt: "2020-01-01T00:00:00.000Z" },
+    { keylessUsage: { callsLastDay: 100, retryAfterSeconds: 7200 } },
   );
   const res = await handler(toolCall(29, "assess_vehicle_symptoms", VALID_ARGS));
   const body = await res.json();
   assertEquals(body.result.isError, true);
-  assertStringIncludes(body.result.content[0].text, "transition window");
+  assertStringIncludes(body.result.content[0].text, "100 per day");
+  const structured = body.result.structuredContent;
+  assertEquals(structured.error, "rate_limited");
+  assertEquals(structured.tool, "assess_vehicle_symptoms");
+  assertEquals(structured.limit_per_day, 100);
+  assertEquals(structured.retry_after_seconds, 7200);
+  assertEquals(structured.key_url, "https://www.wrenchli.net/mcp-keys");
   assertEquals(log.length, 0);
+});
+
+Deno.test("the daily cap never applies to a keyed assessment call", async () => {
+  const { handler, log } = mockDeps(
+    { status: 200, body: SUCCESS_BODY },
+    { keylessUsage: { callsLastDay: 100, retryAfterSeconds: 7200 } },
+  );
+  const res = await handler(toolCall(36, "assess_vehicle_symptoms", VALID_ARGS, KEYED));
+  const body = await res.json();
+  assertEquals(body.result.isError, false);
+  assertEquals(log[0].callerKind, "keyed");
 });
 
 Deno.test("a keyed caller over the per-minute limit is rate limited", async () => {

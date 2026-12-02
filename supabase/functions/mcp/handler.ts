@@ -28,6 +28,27 @@ function jsonResponse(status: number, payload: unknown): Response {
   });
 }
 
+/**
+ * The per-source identity for the keyless daily cap: a SHA-256 hash of
+ * the client IP (first x-forwarded-for hop, else x-real-ip). The raw
+ * IP is never stored or logged; callers behind one shared egress share
+ * one bucket, which is the conservative direction for an abuse cap.
+ */
+export async function sourceHashFromHeaders(
+  headers: Headers,
+): Promise<string> {
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const source = forwarded || headers.get("x-real-ip")?.trim() ||
+    "unknown-source";
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(source),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 export function createMcpHandler(deps: McpDeps) {
   return async (req: Request): Promise<Response> => {
     // Streamable HTTP: this endpoint is stateless and POST-only. GET would
@@ -76,7 +97,10 @@ export function createMcpHandler(deps: McpDeps) {
 
     // The caller's credential (identity layer) rides with every message
     // in this request; the credential itself is never logged here.
-    const ctx: McpRequestContext = { credential: parseCredential(req.headers) };
+    const ctx: McpRequestContext = {
+      credential: parseCredential(req.headers),
+      sourceHash: await sourceHashFromHeaders(req.headers),
+    };
 
     // A JSON-RPC batch (accepted for 2024-11-05-era clients) or a single
     // message. Notifications produce no response payload.

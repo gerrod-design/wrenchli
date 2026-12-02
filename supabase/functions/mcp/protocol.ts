@@ -52,9 +52,9 @@ export const ASSESS_TOOL = {
     "cost ranges, the recommended immediate action, and safety advice. This " +
     "is a preliminary informational assessment, not a diagnosis: it helps the " +
     "owner understand what is likely going on and what to discuss with a " +
-    "qualified technician. Always free. A free Wrenchli API key identifies " +
-    "the calling agent (instant to request); keyless calls are answered " +
-    "during a transition window only.",
+    "qualified technician. Always free, no key required; keyless calls " +
+    "are rate-limited per source. A free Wrenchli API key is optional " +
+    "and identifies the calling agent (instant to request).",
   inputSchema: {
     type: "object",
     properties: {
@@ -112,6 +112,8 @@ export interface DownstreamResult {
 /** One answered tool call, as recorded by the identity layer's log. */
 export interface CallLogEntry {
   keyId: string | null;
+  /** SHA-256 hash of the client IP; the raw IP is never stored. */
+  sourceHash: string | null;
   callerKind: CallerKind;
   tool: string;
   /** Input shape only: "year make model" class, never a consumer identity. */
@@ -135,15 +137,20 @@ export interface McpDeps {
     callsLastMinute: number;
     distinctTargetsLastHour: number;
   }>;
+  /** Keyless assessment usage for one source, measured by the wiring layer. */
+  getKeylessUsage: (sourceHash: string | null) => Promise<{
+    callsLastDay: number;
+    retryAfterSeconds: number;
+  }>;
   /** Record one answered call. Fire-and-forget at the wiring layer. */
   logCall: (entry: CallLogEntry) => Promise<void>;
-  /** ISO timestamp the keyless transition window closes, or null. */
-  transitionEndsAt: string | null;
 }
 
-/** Per-request context the HTTP layer supplies (the caller's credential). */
+/** Per-request context the HTTP layer supplies. */
 export interface McpRequestContext {
   credential: string | null;
+  /** SHA-256 hash of the client IP, computed by the HTTP layer. */
+  sourceHash?: string | null;
 }
 
 // JSON-RPC 2.0 error codes used by this endpoint.
@@ -235,8 +242,12 @@ export function validateAssessArguments(
   return { ok: true, value };
 }
 
-function toolErrorResult(text: string) {
-  return { content: [{ type: "text", text }], isError: true };
+function toolErrorResult(text: string, structured?: Record<string, unknown>) {
+  return {
+    content: [{ type: "text", text }],
+    ...(structured ? { structuredContent: structured } : {}),
+    isError: true,
+  };
 }
 
 // Map a downstream api-assess response onto an MCP tools/call result.
@@ -292,25 +303,29 @@ async function handleToolsCall(
     return rpcError(id, ERR_INVALID_PARAMS, `Unknown tool: ${toolName}`);
   }
 
-  // Identity layer: every tool call is keyed, rate-limited, and
-  // attributable. The Decision 1 tools require a key from launch; the
-  // assessment tool answers keyless calls only inside the transition
-  // window, counted separately.
+  // Identity layer: every tool call is rate-limited and attributable.
+  // The Decision 1 tools require a key from launch; the assessment
+  // tool is permanently keyless under a per-source daily cap, counted
+  // separately.
   const caller = await deps.resolveCaller(ctx.credential);
   const usage = caller.kind === "keyed"
     ? await deps.getUsage(caller.keyId)
     : { callsLastMinute: 0, distinctTargetsLastHour: 0 };
+  const keylessUsage = caller.kind === "keyless" && isAssess
+    ? await deps.getKeylessUsage(ctx.sourceHash ?? null)
+    : { callsLastDay: 0, retryAfterSeconds: 0 };
   const access = decideToolAccess({
     caller,
+    tool: toolName,
     keyRequiredFromLaunch: !isAssess,
-    now: new Date(),
-    transitionEndsAt: deps.transitionEndsAt,
     callsLastMinute: usage.callsLastMinute,
     distinctTargetsLastHour: usage.distinctTargetsLastHour,
+    keylessCallsLastDay: keylessUsage.callsLastDay,
+    keylessRetryAfterSeconds: keylessUsage.retryAfterSeconds,
     enumerationApplies: !isAssess,
   });
   if (!access.allowed) {
-    return rpcResult(id, toolErrorResult(access.message));
+    return rpcResult(id, toolErrorResult(access.message, access.structured));
   }
   const callerKind = access.callerKind;
   const keyId = caller.kind === "keyed" ? caller.keyId : null;
@@ -330,6 +345,7 @@ async function handleToolsCall(
     }
     await deps.logCall({
       keyId,
+      sourceHash: ctx.sourceHash ?? null,
       callerKind,
       tool: TOOL_NAME,
       vehicleClass:
@@ -351,6 +367,7 @@ async function handleToolsCall(
     const outcome = deps.buildPriceCheck(validated.value);
     await deps.logCall({
       keyId,
+      sourceHash: ctx.sourceHash ?? null,
       callerKind,
       tool: PRICE_TOOL_NAME,
       vehicleClass: validated.value.vehicle
@@ -372,6 +389,7 @@ async function handleToolsCall(
   const outcome = deps.buildDtcLookup(validated.value);
   await deps.logCall({
     keyId,
+    sourceHash: ctx.sourceHash ?? null,
     callerKind,
     tool: DTC_TOOL_NAME,
     vehicleClass: validated.value.vehicle

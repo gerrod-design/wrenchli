@@ -73,3 +73,19 @@ Deno.test("GET explains the endpoint", async () => {
   const body = await res.json();
   assertStringIncludes(body.how, "agent_name");
 });
+
+Deno.test("GET with a browser Accept header serves the one-sitting page", async () => {
+  const { handler } = mockHandler();
+  const res = await handler(new Request("https://wrenchli.net/mcp-keys", {
+    method: "GET",
+    headers: { Accept: "text/html,application/xhtml+xml" },
+  }));
+  assertEquals(res.status, 200);
+  assertStringIncludes(res.headers.get("content-type") ?? "", "text/html");
+  const html = await res.text();
+  assertStringIncludes(html, 'id="key-form"');
+  assertStringIncludes(html, 'id="agent_name"');
+  assertStringIncludes(html, 'id="developer_contact"');
+  assertStringIncludes(html, 'id="copy"');
+  assertStringIncludes(html, "Authorization: Bearer");
+});

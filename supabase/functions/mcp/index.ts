@@ -8,6 +8,7 @@ import {
   DEFAULT_RATE_LIMIT_PER_MINUTE,
   type CallerResolution,
 } from "./identity.ts";
+import { TOOL_NAME } from "./protocol.ts";
 import type {
   AssessArguments,
   CallLogEntry,
@@ -21,15 +22,14 @@ import { buildDtcLookup, buildPriceCheck } from "./tools.ts";
 // check_repair_price and lookup_trouble_code (Decision 1, served from
 // the shared price book and trouble-code library in-process).
 //
-// Identity layer (Decision 1): every tool call is keyed, rate-limited,
-// and attributable. Caller keys are free and instant (the mcp-keys
-// function); only their SHA-256 hashes are stored (table mcp_api_keys),
-// and every answered call is logged to mcp_call_log with its input
-// shape and whether a figure was served. The assessment tool answers
-// keyless calls during the transition window named by the
-// MCP_KEYLESS_TRANSITION_END secret (ISO timestamp); if the secret is
-// unset, keyless assessment calls fail closed with key instructions,
-// the same posture as a missing MCP_API_KEY below.
+// Identity layer (Decision 1, key flow December 2026): every tool call
+// is rate-limited and attributable. Caller keys are free and instant
+// (the mcp-keys function); only their SHA-256 hashes are stored (table
+// mcp_api_keys), and every answered call is logged to mcp_call_log with
+// its input shape and whether a figure was served. The price and code
+// tools require a key; the assessment tool is permanently keyless
+// under a per-source daily cap (the source is a SHA-256 hash of the
+// client IP, stored on the log row; the raw IP is never stored).
 //
 // The assessment call is dispatched in-process to the same handler
 // that serves /api-assess and /api-diagnose
@@ -132,12 +132,49 @@ async function getUsage(keyId: string): Promise<{
   };
 }
 
+async function getKeylessUsage(sourceHash: string | null): Promise<{
+  callsLastDay: number;
+  retryAfterSeconds: number;
+}> {
+  if (!sourceHash) return { callsLastDay: 0, retryAfterSeconds: 0 };
+  const db = supabase();
+  const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
+  const { count } = await db
+    .from("mcp_call_log")
+    .select("*", { count: "exact", head: true })
+    .eq("source_hash", sourceHash)
+    .eq("caller_kind", "keyless")
+    .eq("tool", TOOL_NAME)
+    .gte("created_at", dayAgo);
+  const calls = count ?? 0;
+  if (calls === 0) return { callsLastDay: 0, retryAfterSeconds: 0 };
+  // Retry timing: when the oldest counted call ages out of the window.
+  const { data } = await db
+    .from("mcp_call_log")
+    .select("created_at")
+    .eq("source_hash", sourceHash)
+    .eq("caller_kind", "keyless")
+    .eq("tool", TOOL_NAME)
+    .gte("created_at", dayAgo)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  const oldest = data?.[0]?.created_at
+    ? new Date(data[0].created_at).getTime()
+    : Date.now();
+  const retryAfterSeconds = Math.max(
+    60,
+    Math.ceil((oldest + 86_400_000 - Date.now()) / 1000),
+  );
+  return { callsLastDay: calls, retryAfterSeconds };
+}
+
 async function logCall(entry: CallLogEntry): Promise<void> {
   // The log is evidence, not a gate: a logging failure must never
   // break a caller's answer, so errors are swallowed after a note.
   try {
     const { error } = await supabase().from("mcp_call_log").insert({
       key_id: entry.keyId,
+      source_hash: entry.sourceHash,
       caller_kind: entry.callerKind,
       tool: entry.tool,
       vehicle_class: entry.vehicleClass,
@@ -159,8 +196,8 @@ const handleMcp = createMcpHandler({
   buildDtcLookup,
   resolveCaller,
   getUsage,
+  getKeylessUsage,
   logCall,
-  transitionEndsAt: Deno.env.get("MCP_KEYLESS_TRANSITION_END") ?? null,
 });
 
 serve(async (req) => {
