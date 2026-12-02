@@ -15,6 +15,16 @@
  * table (migration 20260404123146) plus auth.users.email are
  * added directly below to simulate the shipped state Brief 6
  * builds on.
+ *
+ * Ship-fix regression (Dec 2, 2026): production already had a
+ * Garage-feature table named public.notification_preferences
+ * (id, user_id, email_recalls, ...) before Brief 6 existed, so
+ * Brief 6's CREATE TABLE IF NOT EXISTS of the same name was a
+ * no-op there and its owner enqueues failed. The legacy table is
+ * created below (in this worker's own setup, not the shared
+ * stubs) so the collision exists here too, and the ship-fix
+ * migration (20261202160000) is replayed after Brief 6's, which
+ * is what makes the owner scenarios pass again.
  */
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
@@ -52,6 +62,18 @@ try {
       updated_at timestamptz not null default now(),
       unique (user_id, shop_id)
     );
+    create table public.notification_preferences (
+      id uuid not null default gen_random_uuid() primary key,
+      user_id uuid,
+      email_recalls boolean not null default true,
+      inapp_recalls boolean not null default true,
+      email_maintenance boolean not null default true,
+      inapp_maintenance boolean not null default true,
+      email_market_value boolean not null default true,
+      inapp_market_value boolean not null default true,
+      created_at timestamptz not null default now(),
+      updated_at timestamptz not null default now()
+    );
   `);
   await db.exec(
     readFileSync(
@@ -68,6 +90,12 @@ try {
   await db.exec(
     readFileSync(
       new URL("../../supabase/migrations/20261128130000_brief6_notifications.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      new URL("../../supabase/migrations/20261202160000_brief6_preferences_table_fix.sql", import.meta.url),
       "utf8",
     ),
   );
