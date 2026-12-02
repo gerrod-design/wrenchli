@@ -50,6 +50,7 @@ import Developers from "./pages/Developers";
 import CustomGPTGuide from "./pages/CustomGPTGuide";
 import McpPriceCheckTool from "./pages/McpPriceCheckTool";
 import McpCodeLookupTool from "./pages/McpCodeLookupTool";
+import McpKeys from "./pages/McpKeys";
 import FindShops from "./pages/FindShops";
 import Nominate from "./pages/Nominate";
 import DamageDiagnosis from "./pages/DamageDiagnosis";
@@ -142,6 +143,12 @@ function AnimatedRoutes() {
           <Route path="/developers/gpt-actions" element={<CustomGPTGuide />} />
           <Route path="/developers/price-check" element={<McpPriceCheckTool />} />
           <Route path="/developers/code-lookup" element={<McpCodeLookupTool />} />
+          {/* The human one-sitting key page. The path is shared with
+              the mcp-keys edge function: vercel.json sends browser
+              navigations (Accept: text/html) to this app and every
+              other request to the function, mirroring the function's
+              own content negotiation. */}
+          <Route path="/mcp-keys" element={<McpKeys />} />
           {isDevelopersDoor() && (
             <>
               <Route path="/gpt-actions" element={<CustomGPTGuide />} />
