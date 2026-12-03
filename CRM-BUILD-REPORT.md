@@ -69,3 +69,29 @@ Target project (NOT touched in this brief): wrenchli-prod (aunrktvltmyrxtdygykt)
 - Open: Gerrod creates his own Supabase Auth account (none exists);
   then his crm.access 'owner' row is inserted. Until then crm.access
   is empty and Pulse admits no one.
+
+## Pulse Voice v1: SHIPPED Dec 3, 2026 (Gerrod: "Build it")
+
+- Talk to Pulse panel in the Pulse layout (all /crm pages): push-to-talk
+  and typed queries answered on screen and spoken, from the board's own
+  data through the same session and RLS (overdue next steps, owed list,
+  pilot shops with no next step, blockers, counts, single-shop state).
+- Dictated notes: held in the panel, saved to the shop timeline
+  (crm.touches) only on Save; nothing auto-saves, no transcript is
+  stored anywhere else.
+- Confirmed commands: a spoken or typed stage change is only staged;
+  the confirmation card writes it through the existing approval path
+  (propose, then owner approve) and Cancel writes nothing at all.
+  No sends, no money movement, no new tables, no migrations.
+- Reuses the existing voice stack (src/hooks/voice + the deployed
+  azure-tts function). Local commits d420277 + bf79a11; pushed via the
+  Git Data API onto remote head fde7f3d2 as main 568ffefc, tree diff
+  exactly five paths. Deploy Production success on 568ffefc.
+- Gate: tsc at the 51 baseline; CRM+voice suites 78 passed with only
+  the 2 pre-existing Azure TTS failures; production API proof 14/15
+  (the census check's start count included its own test user; end
+  state verified equal to the true baseline, zero proof rows remain);
+  UI proof of the shipped bundle in a real browser with intercepted
+  backend traffic, 9/9, including cancel-writes-nothing at the network
+  layer. Full record:
+  ~/workspace/goals/wrenchli-agent-operating-cadence/files/pulse-voice-v1-ship-note-2026-12-03.md
