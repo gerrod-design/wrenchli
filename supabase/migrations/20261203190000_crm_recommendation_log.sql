@@ -41,3 +41,5 @@ CREATE POLICY crm_reclog_write ON crm.recommendation_log
 DROP POLICY IF EXISTS crm_reclog_update ON crm.recommendation_log;
 CREATE POLICY crm_reclog_update ON crm.recommendation_log
   FOR UPDATE TO authenticated USING (crm.can_write()) WITH CHECK (crm.can_write());
+
+GRANT SELECT, INSERT, UPDATE ON crm.recommendation_log TO authenticated;
