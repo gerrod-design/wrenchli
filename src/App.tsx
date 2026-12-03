@@ -55,6 +55,13 @@ import FindShops from "./pages/FindShops";
 import Nominate from "./pages/Nominate";
 import DamageDiagnosis from "./pages/DamageDiagnosis";
 import GlassesDisplay from "./pages/GlassesDisplay";
+import CrmGuard from "./pages/crm/CrmGuard";
+import CrmLayout from "./pages/crm/CrmLayout";
+import CrmLogin from "./pages/crm/CrmLogin";
+import CrmBoard from "./pages/crm/CrmBoard";
+import CrmPipeline from "./pages/crm/CrmPipeline";
+import CrmOwed from "./pages/crm/CrmOwed";
+import CrmShop from "./pages/crm/CrmShop";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Accessibility from "./pages/Accessibility";
@@ -87,9 +94,10 @@ function AnimatedRoutes() {
     location.pathname.startsWith("/shop-login") ||
     location.pathname.startsWith("/shop-portal");
   const isGlasses = location.pathname.startsWith("/glasses");
+  const isCrm = location.pathname.startsWith("/crm");
   const isDesignPreview = location.pathname === "/" || location.pathname.startsWith("/design-preview/");
 
-  if (isAdmin || isShop || isGlasses) {
+  if (isAdmin || isShop || isGlasses || isCrm) {
     return (
       <Routes location={location}>
         <Route path="/glasses" element={<GlassesDisplay />} />
@@ -149,6 +157,23 @@ function AnimatedRoutes() {
               other request to the function, mirroring the function's
               own content negotiation. */}
           <Route path="/mcp-keys" element={<McpKeys />} />
+        {/* Pulse (the Wrenchli CRM): authenticated-only, no public routes. Every page
+            sits behind CrmGuard (session + crm.access row); RLS enforces
+            the same boundary at the data layer. */}
+        <Route path="/crm/login" element={<CrmLogin />} />
+        <Route
+          path="/crm"
+          element={
+            <CrmGuard>
+              <CrmLayout />
+            </CrmGuard>
+          }
+        >
+          <Route index element={<CrmBoard />} />
+          <Route path="pipeline" element={<CrmPipeline />} />
+          <Route path="owed" element={<CrmOwed />} />
+          <Route path="shops/:id" element={<CrmShop />} />
+        </Route>
           {isDevelopersDoor() && (
             <>
               <Route path="/gpt-actions" element={<CustomGPTGuide />} />

@@ -1,0 +1,296 @@
+// CRM data access. Everything goes through the `crm` schema with the
+// signed-in user's session; Row Level Security (crm.access) decides what
+// comes back. There is no anon path: without a session, and without an
+// access row, every query returns nothing.
+
+import { supabase } from "@/integrations/supabase/client";
+import type {
+  CrmAccessRole,
+  CrmTask,
+  Decline,
+  FeeStateMonthly,
+  Outcome,
+  Person,
+  PersonProfile,
+  Pursuit,
+  PursuitStep,
+  Shop,
+  ShopFeeSummary,
+  ShopProfile,
+  ShopReviewSnapshot,
+  StepChangeRequest,
+  SuccessCriterion,
+  Touch,
+} from "./types";
+
+// The generated Database type covers `public` only; the crm schema is
+// queried through this narrow, explicitly typed doorway.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const crm = () => (supabase as any).schema("crm");
+
+export interface CrmAccess {
+  user_id: string;
+  role: CrmAccessRole;
+}
+
+/** The signed-in user's own access row, or null when not approved. */
+export async function fetchMyAccess(): Promise<CrmAccess | null> {
+  const { data, error } = await crm()
+    .from("access")
+    .select("user_id, role")
+    .maybeSingle();
+  if (error) throw error;
+  return (data as CrmAccess | null) ?? null;
+}
+
+export async function fetchShops(): Promise<Shop[]> {
+  const { data, error } = await crm().from("shops").select("*").order("name");
+  if (error) throw error;
+  return (data ?? []) as Shop[];
+}
+
+export async function fetchShop(id: string): Promise<Shop | null> {
+  const { data, error } = await crm().from("shops").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return (data as Shop | null) ?? null;
+}
+
+export async function createShop(values: Partial<Shop>): Promise<Shop> {
+  const { data, error } = await crm().from("shops").insert(values).select().single();
+  if (error) throw error;
+  return data as Shop;
+}
+
+export async function updateShop(id: string, values: Partial<Shop>): Promise<void> {
+  const { error } = await crm().from("shops").update(values).eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchPeople(shopId?: string): Promise<Person[]> {
+  let q = crm().from("people").select("*").order("full_name");
+  if (shopId) q = q.eq("shop_id", shopId);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data ?? []) as Person[];
+}
+
+export async function createPerson(values: Partial<Person>): Promise<Person> {
+  const { data, error } = await crm().from("people").insert(values).select().single();
+  if (error) throw error;
+  return data as Person;
+}
+
+export async function fetchPersonProfiles(personId: string): Promise<PersonProfile[]> {
+  const { data, error } = await crm()
+    .from("person_profiles")
+    .select("*")
+    .eq("person_id", personId)
+    .order("platform");
+  if (error) throw error;
+  return (data ?? []) as PersonProfile[];
+}
+
+export async function fetchShopProfiles(shopId: string): Promise<ShopProfile[]> {
+  const { data, error } = await crm()
+    .from("shop_profiles")
+    .select("*")
+    .eq("shop_id", shopId)
+    .order("platform");
+  if (error) throw error;
+  return (data ?? []) as ShopProfile[];
+}
+
+export async function createPersonProfile(values: Partial<PersonProfile>): Promise<void> {
+  const { error } = await crm().from("person_profiles").insert(values);
+  if (error) throw error;
+}
+
+export async function createShopProfile(values: Partial<ShopProfile>): Promise<void> {
+  const { error } = await crm().from("shop_profiles").insert(values);
+  if (error) throw error;
+}
+
+export async function fetchPursuits(): Promise<Pursuit[]> {
+  const { data, error } = await crm()
+    .from("pursuits")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Pursuit[];
+}
+
+export async function fetchPursuitSteps(pursuitId: string): Promise<PursuitStep[]> {
+  const { data, error } = await crm()
+    .from("pursuit_steps")
+    .select("*")
+    .eq("pursuit_id", pursuitId)
+    .order("completed_at");
+  if (error) throw error;
+  return (data ?? []) as PursuitStep[];
+}
+
+export async function createPursuit(values: Partial<Pursuit>): Promise<Pursuit> {
+  const { data, error } = await crm().from("pursuits").insert(values).select().single();
+  if (error) throw error;
+  return data as Pursuit;
+}
+
+export async function updatePursuit(id: string, values: Partial<Pursuit>): Promise<void> {
+  const { error } = await crm().from("pursuits").update(values).eq("id", id);
+  if (error) throw error;
+}
+
+/**
+ * Step changes are approval-gated (Gerrod, Dec 3, 2026): an operator
+ * PROPOSES a step change with its artifact; the owner approves or rejects
+ * it inside Pulse, and only the approval moves the pursuit. The database
+ * enforces this (crm.guard_step_change), so there is no direct path.
+ */
+export async function proposeStepChange(values: {
+  pursuit_id: string;
+  from_step: PursuitStep["step"];
+  to_step: PursuitStep["step"];
+  artifact_note: string;
+  artifact_url?: string | null;
+}): Promise<void> {
+  const { error } = await crm().from("step_change_requests").insert(values);
+  if (error) throw error;
+}
+
+export async function fetchStepChangeRequests(pursuitId: string): Promise<StepChangeRequest[]> {
+  const { data, error } = await crm()
+    .from("step_change_requests")
+    .select("*")
+    .eq("pursuit_id", pursuitId)
+    .order("requested_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as StepChangeRequest[];
+}
+
+export async function approveStepChange(requestId: string): Promise<void> {
+  const { error } = await crm().rpc("approve_step_change", { p_request_id: requestId });
+  if (error) throw error;
+}
+
+export async function rejectStepChange(requestId: string, note?: string): Promise<void> {
+  const { error } = await crm().rpc("reject_step_change", {
+    p_request_id: requestId,
+    p_note: note ?? null,
+  });
+  if (error) throw error;
+}
+
+export async function fetchReviewSnapshots(shopId: string): Promise<ShopReviewSnapshot[]> {
+  const { data, error } = await crm()
+    .from("shop_review_snapshots")
+    .select("*")
+    .eq("shop_id", shopId)
+    .order("captured_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as ShopReviewSnapshot[];
+}
+
+export async function createReviewSnapshot(values: Partial<ShopReviewSnapshot>): Promise<void> {
+  const { error } = await crm().from("shop_review_snapshots").insert(values);
+  if (error) throw error;
+}
+
+export async function fetchTasks(): Promise<CrmTask[]> {
+  const { data, error } = await crm()
+    .from("tasks")
+    .select("*")
+    .order("due_date", { ascending: true, nullsFirst: false });
+  if (error) throw error;
+  return (data ?? []) as CrmTask[];
+}
+
+export async function createTask(values: Partial<CrmTask>): Promise<void> {
+  const { error } = await crm().from("tasks").insert(values);
+  if (error) throw error;
+}
+
+export async function updateTask(id: string, values: Partial<CrmTask>): Promise<void> {
+  const { error } = await crm().from("tasks").update(values).eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchCriteria(pursuitId: string): Promise<SuccessCriterion[]> {
+  const { data, error } = await crm()
+    .from("success_criteria")
+    .select("*")
+    .eq("pursuit_id", pursuitId)
+    .order("created_at");
+  if (error) throw error;
+  return (data ?? []) as SuccessCriterion[];
+}
+
+export async function createCriterion(values: Partial<SuccessCriterion>): Promise<void> {
+  const { error } = await crm().from("success_criteria").insert(values);
+  if (error) throw error;
+}
+
+export async function updateCriterion(id: string, values: Partial<SuccessCriterion>): Promise<void> {
+  const { error } = await crm().from("success_criteria").update(values).eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchTouches(shopId: string): Promise<Touch[]> {
+  const { data, error } = await crm()
+    .from("touches")
+    .select("*")
+    .eq("shop_id", shopId)
+    .order("occurred_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Touch[];
+}
+
+export async function createTouch(values: Partial<Touch>): Promise<void> {
+  const { error } = await crm().from("touches").insert(values);
+  if (error) throw error;
+}
+
+export async function fetchOutcomes(shopId?: string): Promise<Outcome[]> {
+  let q = crm().from("outcomes").select("*").order("created_at", { ascending: false });
+  if (shopId) q = q.eq("shop_id", shopId);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data ?? []) as Outcome[];
+}
+
+export async function createOutcome(values: Partial<Outcome>): Promise<void> {
+  const { error } = await crm().from("outcomes").insert(values);
+  if (error) throw error;
+}
+
+export async function fetchFeeState(shopId: string): Promise<FeeStateMonthly[]> {
+  const { data, error } = await crm()
+    .from("fee_state_monthly")
+    .select("*")
+    .eq("shop_id", shopId)
+    .order("fee_month");
+  if (error) throw error;
+  return (data ?? []) as FeeStateMonthly[];
+}
+
+export async function fetchFeeSummary(shopId: string): Promise<ShopFeeSummary | null> {
+  const { data, error } = await crm()
+    .from("shop_fee_summary")
+    .select("*")
+    .eq("shop_id", shopId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as ShopFeeSummary | null) ?? null;
+}
+
+export async function fetchDeclines(shopId?: string): Promise<Decline[]> {
+  let q = crm().from("declines").select("*").order("declined_on", { ascending: false });
+  if (shopId) q = q.eq("shop_id", shopId);
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data ?? []) as Decline[];
+}
+
+export async function createDecline(values: Partial<Decline>): Promise<void> {
+  const { error } = await crm().from("declines").insert(values);
+  if (error) throw error;
+}
