@@ -11,6 +11,7 @@ const NAV = [
   { to: "/crm", label: "Prospecting board", end: true },
   { to: "/crm/pipeline", label: "Pipeline", end: false },
   { to: "/crm/owed", label: "Owed list", end: false },
+  { to: "/crm/brief", label: "Engagement brief", end: false },
 ];
 
 /**

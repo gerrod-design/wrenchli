@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, Plus } from "lucide-react";
 import { createPursuit, createShop, fetchPursuits, fetchShops } from "@/lib/crm/api";
+import PulseCheck from "./PulseCheck";
 import { capacityFreshness } from "@/lib/crm/fees";
 import type { Pursuit, Shop } from "@/lib/crm/types";
 import { useCrmAccess } from "./CrmGuard";
@@ -131,6 +132,8 @@ export default function CrmBoard() {
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      <PulseCheck />
 
       {showForm && canWrite && (
         <Card>

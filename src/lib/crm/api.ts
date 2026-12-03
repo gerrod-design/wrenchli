@@ -17,6 +17,7 @@ import type {
   Shop,
   ShopFeeSummary,
   ShopProfile,
+  RecommendationLog,
   ShopReviewSnapshot,
   StepChangeRequest,
   SuccessCriterion,
@@ -292,5 +293,56 @@ export async function fetchDeclines(shopId?: string): Promise<Decline[]> {
 
 export async function createDecline(values: Partial<Decline>): Promise<void> {
   const { error } = await crm().from("declines").insert(values);
+  if (error) throw error;
+}
+
+export async function fetchAllReviewSnapshots(): Promise<ShopReviewSnapshot[]> {
+  const { data, error } = await crm()
+    .from("shop_review_snapshots")
+    .select("*")
+    .order("captured_at", { ascending: false })
+    .limit(5000);
+  if (error) throw error;
+  return (data ?? []) as ShopReviewSnapshot[];
+}
+
+export async function fetchAllTouches(): Promise<Touch[]> {
+  const { data, error } = await crm()
+    .from("touches")
+    .select("*")
+    .order("occurred_at", { ascending: false })
+    .limit(5000);
+  if (error) throw error;
+  return (data ?? []) as Touch[];
+}
+
+export async function fetchRecommendationLog(): Promise<RecommendationLog[]> {
+  const { data, error } = await crm()
+    .from("recommendation_log")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  return (data ?? []) as RecommendationLog[];
+}
+
+export async function insertRecommendationEntries(
+  entries: Partial<RecommendationLog>[],
+): Promise<void> {
+  if (entries.length === 0) return;
+  const { error } = await crm()
+    .from("recommendation_log")
+    .upsert(entries, { onConflict: "cycle_week,shop_id", ignoreDuplicates: true });
+  if (error) throw error;
+}
+
+export async function updateRecommendationOutcome(
+  id: string,
+  outcome: "succeeded" | "failed" | "superseded",
+): Promise<void> {
+  const { error } = await crm()
+    .from("recommendation_log")
+    .update({ outcome, outcome_at: new Date().toISOString() })
+    .eq("id", id);
   if (error) throw error;
 }

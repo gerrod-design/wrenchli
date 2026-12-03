@@ -233,3 +233,22 @@ export interface ShopFeeSummary {
   free_completions_remaining: number;
   lifetime_paid_completions: number;
 }
+
+export interface RecommendationLog {
+  id: string;
+  cycle_week: string;
+  shop_id: string;
+  pursuit_id: string | null;
+  recommended_step: LifecycleStep;
+  probability: number;
+  confidence: number;
+  ev_per_hour: number;
+  rationale: string;
+  evidence: Record<string, unknown> | null;
+  proof_point: string;
+  proof_point_date: string | null;
+  slot: "queue" | "exploration";
+  outcome: "succeeded" | "failed" | "superseded" | null;
+  outcome_at: string | null;
+  created_at: string;
+}
