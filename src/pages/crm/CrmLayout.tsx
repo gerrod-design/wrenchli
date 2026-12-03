@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCrmAccess } from "./CrmGuard";
 import { Button } from "@/components/ui/button";
 import PulseLogo, { markPulseIntroPlayed, pulseIntroPlayed, type PulseLogoMode } from "./PulseLogo";
+import PulseVoice from "./PulseVoice";
 
 const NAV = [
   { to: "/crm", label: "Prospecting board", end: true },
@@ -81,6 +82,7 @@ export default function CrmLayout() {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6">
+        <PulseVoice />
         <PulseLoadingContext.Provider value={reportLoading}>
           <Outlet />
         </PulseLoadingContext.Provider>
