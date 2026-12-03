@@ -43,4 +43,29 @@ Target project (NOT touched in this brief): wrenchli-prod (aunrktvltmyrxtdygykt)
 4. Ship gate per standing rules: deployed-vs-repo drift check, Deploy Production workflow conclusion for the shipped sha, front-door check, delta FMEA, post-deploy smoke + assurance pass, and an end-to-end sign-in proof with Gerrod's real account.
 5. Gerrod's stage-change approval workflow is operational (Muse operates, Gerrod approves); the record enforces artifacts per step but does not yet enforce an approval flag on step changes. Add only if Gerrod wants the system, not just the practice, to hold it.
 
-## Status: GATE-READY, awaiting Muse's gate and Gerrod's ship approval.
+## Status: SHIPPED Dec 3, 2026 (Gerrod's decision: with the three pre-ship items first)
+
+- Pre-ship items added in commit 8af5204 and migration
+  20261203140000_crm_v1_preship.sql: (a) stage-change approval flag
+  enforced in the database (crm.step_change_requests, owner-only
+  approve/reject functions, guard trigger on current_step, direct
+  client step inserts revoked; new 'owner' access role); (b) shop
+  photo fields + display (references/links only, Maps + Street View
+  fallback); (c) crm.shop_review_snapshots + profile display with
+  movement. CRM suite 16/16, tsc at the 51 baseline (zero CRM),
+  local harness ASSERT 8/9 pass.
+- Ship: migrations applied to wrenchli-prod via the Management API
+  and recorded in schema_migrations in the same workstream;
+  PostgREST db_schema extended to include crm; code pushed via the
+  Git Data API (main 388831c6, then b34ac1fa adding the vercel.json
+  /crm rewrites the SPA needed). Deploy Production = success on both
+  shas. /crm, /crm/login, /crm/pipeline live (200). Production API
+  proof with temporary operator/owner accounts: 11/12 checks pass
+  (the census check's start count was read after its own test users
+  were created; end state equals the true baseline). Universe loaded
+  and verified: 2,132 shops (563 dealers, 1,569 independents),
+  2,132 pursuits, 739 review snapshots; staging table dropped.
+- Full gate record: ~/workspace/goals/wrenchli-agent-operating-cadence/files/pulse-v1-ship-note-2026-12-03.md
+- Open: Gerrod creates his own Supabase Auth account (none exists);
+  then his crm.access 'owner' row is inserted. Until then crm.access
+  is empty and Pulse admits no one.
