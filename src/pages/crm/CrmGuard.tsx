@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchMyAccess, type CrmAccess } from "@/lib/crm/api";
 import { Button } from "@/components/ui/button";
+import PulseLogo from "./PulseLogo";
 
 const CrmAccessContext = createContext<CrmAccess | null>(null);
 
@@ -52,7 +53,7 @@ export default function CrmGuard({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-accent mx-auto" />
+          <PulseLogo mode="loading" className="h-16 w-16 mx-auto" />
           <p className="text-sm text-muted-foreground">Checking Pulse access…</p>
         </div>
       </div>

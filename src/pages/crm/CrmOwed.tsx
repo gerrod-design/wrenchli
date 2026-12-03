@@ -5,6 +5,7 @@ import { fetchPursuits, fetchShops, fetchTasks, updateTask } from "@/lib/crm/api
 import { owedPursuits } from "@/lib/crm/fees";
 import type { CrmTask, Pursuit, Shop } from "@/lib/crm/types";
 import { useCrmAccess } from "./CrmGuard";
+import { usePulseDataLoading } from "./CrmLayout";
 import { StepChip } from "./CrmBoard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +24,7 @@ export default function CrmOwed() {
   const [shops, setShops] = useState<Shop[]>([]);
   const [tasks, setTasks] = useState<CrmTask[]>([]);
   const [loading, setLoading] = useState(true);
+  usePulseDataLoading(loading);
   const [error, setError] = useState("");
   const [dates, setDates] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);

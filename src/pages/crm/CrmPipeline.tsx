@@ -6,6 +6,7 @@ import { isOwed } from "@/lib/crm/fees";
 import { LIFECYCLE_STEPS, type CrmTask, type Pursuit, type Shop } from "@/lib/crm/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { usePulseDataLoading } from "./CrmLayout";
 
 /**
  * Pipeline view: open pursuits by lifecycle step. A pursuit whose stage
@@ -17,6 +18,7 @@ export default function CrmPipeline() {
   const [shops, setShops] = useState<Shop[]>([]);
   const [tasks, setTasks] = useState<CrmTask[]>([]);
   const [loading, setLoading] = useState(true);
+  usePulseDataLoading(loading);
   const [error, setError] = useState("");
 
   useEffect(() => {

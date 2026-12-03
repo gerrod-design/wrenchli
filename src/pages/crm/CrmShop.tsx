@@ -54,6 +54,7 @@ import {
   type Touch,
 } from "@/lib/crm/types";
 import { useCrmAccess } from "./CrmGuard";
+import { usePulseDataLoading } from "./CrmLayout";
 import { FreshnessBadge, StepChip } from "./CrmBoard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,7 @@ export default function CrmShop() {
   const [declines, setDeclines] = useState<Decline[]>([]);
   const [feeSummary, setFeeSummary] = useState<ShopFeeSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  usePulseDataLoading(loading);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {

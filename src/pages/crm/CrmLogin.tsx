@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { Loader2, Lock } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchMyAccess } from "@/lib/crm/api";
+import PulseLogo from "./PulseLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,7 +64,7 @@ export default function CrmLogin() {
         className="w-full max-w-sm bg-background border rounded-xl p-6 space-y-4 shadow-sm"
       >
         <div className="text-center space-y-1">
-          <Lock className="h-6 w-6 mx-auto text-accent" />
+          <PulseLogo mode="still" className="h-14 w-14 mx-auto" />
           <h1 className="font-heading text-xl font-semibold">Pulse</h1>
           <p className="text-sm text-muted-foreground">Wrenchli&apos;s partner record. Approved accounts only.</p>
         </div>

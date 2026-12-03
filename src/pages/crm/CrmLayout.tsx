@@ -1,8 +1,10 @@
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCrmAccess } from "./CrmGuard";
 import { Button } from "@/components/ui/button";
+import PulseLogo, { markPulseIntroPlayed, pulseIntroPlayed, type PulseLogoMode } from "./PulseLogo";
 
 const NAV = [
   { to: "/crm", label: "Prospecting board", end: true },
@@ -10,20 +12,50 @@ const NAV = [
   { to: "/crm/owed", label: "Owed list", end: false },
 ];
 
+/**
+ * Pages report their data-loading state here so the header logo can
+ * hold its faint pulse while Pulse data is in flight and go still
+ * once everything has loaded.
+ */
+const PulseLoadingContext = createContext<(loading: boolean) => void>(() => undefined);
+
+export function usePulseDataLoading(loading: boolean) {
+  const report = useContext(PulseLoadingContext);
+  useEffect(() => {
+    report(loading);
+    return () => report(false);
+  }, [loading, report]);
+}
+
 export default function CrmLayout() {
   const { user, signOut } = useAuth();
   const access = useCrmAccess();
+  const [dataLoading, setDataLoading] = useState(false);
+  const [introDone, setIntroDone] = useState<boolean>(() => pulseIntroPlayed());
+
+  const reportLoading = useCallback((loading: boolean) => setDataLoading(loading), []);
+
+  const logoMode: PulseLogoMode = !introDone ? "intro" : dataLoading ? "loading" : "still";
 
   return (
     <div className="min-h-screen bg-secondary/40">
       <header className="border-b bg-background">
         <div className="mx-auto max-w-7xl px-4 py-3 flex items-center gap-4 flex-wrap">
-          <div>
-            <p className="font-heading font-semibold leading-none">Pulse</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {user?.email} · {access.role}
-              {access.role === "viewer" ? " (read only)" : ""}
-            </p>
+          <div className="flex items-center gap-3">
+            <PulseLogo
+              mode={logoMode}
+              onIntroComplete={() => {
+                markPulseIntroPlayed();
+                setIntroDone(true);
+              }}
+            />
+            <div>
+              <p className="font-heading font-semibold leading-none">Pulse</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {user?.email} · {access.role}
+                {access.role === "viewer" ? " (read only)" : ""}
+              </p>
+            </div>
           </div>
           <nav className="flex items-center gap-1 ml-auto">
             {NAV.map((item) => (
@@ -49,7 +81,9 @@ export default function CrmLayout() {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6">
-        <Outlet />
+        <PulseLoadingContext.Provider value={reportLoading}>
+          <Outlet />
+        </PulseLoadingContext.Provider>
       </main>
     </div>
   );

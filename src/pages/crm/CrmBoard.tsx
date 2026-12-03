@@ -5,6 +5,7 @@ import { createPursuit, createShop, fetchPursuits, fetchShops } from "@/lib/crm/
 import { capacityFreshness } from "@/lib/crm/fees";
 import type { Pursuit, Shop } from "@/lib/crm/types";
 import { useCrmAccess } from "./CrmGuard";
+import { usePulseDataLoading } from "./CrmLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,7 @@ export default function CrmBoard() {
   const [shops, setShops] = useState<Shop[]>([]);
   const [pursuits, setPursuits] = useState<Pursuit[]>([]);
   const [loading, setLoading] = useState(true);
+  usePulseDataLoading(loading);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: "", segment: "", city: "", state: "", zip: "", phone: "" });
