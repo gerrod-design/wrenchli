@@ -95,3 +95,32 @@ Target project (NOT touched in this brief): wrenchli-prod (aunrktvltmyrxtdygykt)
   backend traffic, 9/9, including cancel-writes-nothing at the network
   layer. Full record:
   ~/workspace/goals/wrenchli-agent-operating-cadence/files/pulse-voice-v1-ship-note-2026-12-03.md
+
+## Pulse Engagement Brief (Phase 2): SHIPPED Dec 3, 2026
+
+- New /crm/brief view + Pulse Check card on the board: strategy read,
+  weekly decision queue ranked by expected value per founder hour
+  (probability x step value / hours), per-item probability WITH
+  confidence (decaying, thin-evidence caps, no double counting of
+  correlated signals), timing windows, evidence freshness, what would
+  change the call, dated scorecard proof points, do-not-pursue list,
+  one exploration slot, and a calibration panel fed by the new
+  crm.recommendation_log (migration 20261203190000, applied and
+  recorded in schema_migrations in the same workstream). Recommends
+  only; sends nothing.
+- Commits: engine + migration + api 80e1b21, page 7a1c434 (local);
+  pushed via the Git Data API as 7f9b42cc, grant fix 7cf59931,
+  routing fix eeaaf3a5. Deploy Production success on all three.
+- Gate: tsc at the 51 baseline; suites 91 passed with only the 2
+  pre-existing Azure TTS failures (+13 new tests); production API
+  proof 13/13 with census at baseline (the proof caught a missing
+  GRANT on the new table, fixed before ship); browser proof against
+  the production-tree bundle 10/10 including the log POST on open.
+- ROUTING DEFECT FOUND AND FIXED IN THIS SHIP: production /crm had
+  rendered no Pulse content since Pulse v1 (388831c6) because the
+  Pulse route block sat in the unreachable public Routes block; local
+  rigs were masked by a locally-fixed App.tsx in the build clones.
+  Routes moved into the reachable block (eeaaf3a5) and the /crm/brief
+  vercel rewrite added. Voice rig re-run on the corrected bundle: 9/9.
+  Full record:
+  ~/workspace/goals/wrenchli-agent-operating-cadence/files/pulse-engagement-brief-ship-note-2026-12-03.md
