@@ -110,6 +110,28 @@ function AnimatedRoutes() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/shop-login" element={<ShopLogin />} />
         <Route path="/shop-portal" element={<ShopPortal />} />
+        {/* Pulse (the Wrenchli CRM): authenticated-only, no public routes. Every page
+            sits behind CrmGuard (session + crm.access row); RLS enforces
+            the same boundary at the data layer. These routes must live in
+            THIS block: AnimatedRoutes returns it for every /crm path, so
+            the copies that sat in the public block below were unreachable
+            and /crm rendered an empty shell (found Dec 3, 2026, during
+            the Engagement Brief ship's browser proof). */}
+        <Route path="/crm/login" element={<CrmLogin />} />
+        <Route
+          path="/crm"
+          element={
+            <CrmGuard>
+              <CrmLayout />
+            </CrmGuard>
+          }
+        >
+          <Route index element={<CrmBoard />} />
+          <Route path="pipeline" element={<CrmPipeline />} />
+          <Route path="owed" element={<CrmOwed />} />
+          <Route path="brief" element={<EngagementBrief />} />
+          <Route path="shops/:id" element={<CrmShop />} />
+        </Route>
       </Routes>
     );
   }
@@ -158,24 +180,6 @@ function AnimatedRoutes() {
               other request to the function, mirroring the function's
               own content negotiation. */}
           <Route path="/mcp-keys" element={<McpKeys />} />
-        {/* Pulse (the Wrenchli CRM): authenticated-only, no public routes. Every page
-            sits behind CrmGuard (session + crm.access row); RLS enforces
-            the same boundary at the data layer. */}
-        <Route path="/crm/login" element={<CrmLogin />} />
-        <Route
-          path="/crm"
-          element={
-            <CrmGuard>
-              <CrmLayout />
-            </CrmGuard>
-          }
-        >
-          <Route index element={<CrmBoard />} />
-          <Route path="pipeline" element={<CrmPipeline />} />
-          <Route path="owed" element={<CrmOwed />} />
-          <Route path="brief" element={<EngagementBrief />} />
-          <Route path="shops/:id" element={<CrmShop />} />
-        </Route>
           {isDevelopersDoor() && (
             <>
               <Route path="/gpt-actions" element={<CustomGPTGuide />} />
