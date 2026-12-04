@@ -65,6 +65,7 @@ export interface BoardFilters {
   city: string; // "all", a city name, or UNSPECIFIED
   county: string; // "all", a county name, or UNSPECIFIED
   brand: string; // "all", a brand name, or UNSPECIFIED
+  search: string; // free text matched against the shop name; "" matches all
 }
 
 export const EMPTY_BOARD_FILTERS: BoardFilters = {
@@ -72,6 +73,7 @@ export const EMPTY_BOARD_FILTERS: BoardFilters = {
   city: "all",
   county: "all",
   brand: "all",
+  search: "",
 };
 
 export function filtersActive(filters: BoardFilters): boolean {
@@ -79,8 +81,19 @@ export function filtersActive(filters: BoardFilters): boolean {
     filters.category !== "all" ||
     filters.city !== "all" ||
     filters.county !== "all" ||
-    filters.brand !== "all"
+    filters.brand !== "all" ||
+    filters.search.trim() !== ""
   );
+}
+
+/** Name search: every word of the query must appear in the shop's name,
+ *  case-insensitively and in any order, so "clinic royal" finds
+ *  "Royal Auto Clinic". An empty or blank query matches every shop. */
+export function nameMatches(name: string, query: string): boolean {
+  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+  const haystack = name.toLowerCase();
+  return tokens.every((token) => haystack.includes(token));
 }
 
 function fieldMatches(value: string | null, filter: string): boolean {
@@ -95,6 +108,7 @@ export function filterShops(shops: Shop[], filters: BoardFilters): Shop[] {
     if (!fieldMatches(shop.city, filters.city)) return false;
     if (!fieldMatches(shop.county, filters.county)) return false;
     if (!fieldMatches(shop.brand, filters.brand)) return false;
+    if (!nameMatches(shop.name, filters.search)) return false;
     return true;
   });
 }

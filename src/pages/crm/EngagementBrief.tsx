@@ -18,6 +18,7 @@ import {
   buildBrief,
   buildEvidence,
   calibrationFromLog,
+  likelihoodRange,
   reconcileOutcomes,
   type BriefItem,
   type EngagementBrief as Brief,
@@ -37,6 +38,7 @@ import { usePulseDataLoading } from "./CrmLayout";
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 function ItemCard({ item, rank }: { item: BriefItem; rank?: number }) {
+  const range = likelihoodRange(item);
   return (
     <Card>
       <CardContent className="pt-4 space-y-2">
@@ -56,8 +58,11 @@ function ItemCard({ item, rank }: { item: BriefItem; rank?: number }) {
         </div>
         <p className="text-sm">
           Recommended step: <strong>move to {item.recommendedStep}</strong> ·{" "}
-          {pct(item.probability)} likely to succeed · confidence {pct(item.confidence)} ·{" "}
-          step value {item.valueUnits} units, about {item.timeHours} hours of founder time
+          {pct(range.low)}–{pct(range.high)} likely to succeed (best estimate{" "}
+          {pct(item.probability)}) · confidence {pct(item.confidence)} · based on{" "}
+          {item.evidenceCount} evidence {item.evidenceCount === 1 ? "item" : "items"} on
+          file · step value {item.valueUnits} units, about {item.timeHours} hours of
+          founder time
         </p>
         <p className="text-sm text-muted-foreground">Timing: {item.timingWindow}</p>
         <p className="text-sm">{item.rationale}</p>
@@ -236,7 +241,14 @@ export default function EngagementBrief() {
 
           {brief.doNotPursue.length > 0 && (
             <section className="space-y-3">
-              <h2 className="font-heading text-lg font-medium">Do not pursue</h2>
+              <h2 className="font-heading text-lg font-medium">Not in this week's queue</h2>
+              <p className="text-sm text-muted-foreground">
+                Each shop below is held out of this week's queue for the reason shown
+                beside its name: it declined, it already signed (the work there is
+                activation, not pursuit), or its expected value per founder hour sits
+                below the queue cut at current evidence. Held out is not a permanent
+                verdict: new evidence or a changed circumstance can bring a shop back.
+              </p>
               <Card>
                 <CardContent className="pt-4 space-y-2">
                   {brief.doNotPursue.map((d) => (

@@ -76,6 +76,22 @@ export interface EngagementBrief {
   generatedForWeek: string; // Monday (YYYY-MM-DD) of the cycle
 }
 
+/** Display band for an item's likelihood. The engine's probability is a
+ *  point estimate shrunk toward the base rate; on screen it is shown as
+ *  a range whose width is set by confidence alone, so thin evidence
+ *  reads as a wide band and solid evidence as a narrow one. Display
+ *  only: ranking, expected value, and the probability written to the
+ *  recommendation log all keep using the point estimate. */
+export function likelihoodRange(
+  item: Pick<BriefItem, "probability" | "confidence">,
+): { low: number; high: number } {
+  const halfWidth = (1 - item.confidence) * 0.25;
+  return {
+    low: Math.max(0.02, item.probability - halfWidth),
+    high: Math.min(0.98, item.probability + halfWidth),
+  };
+}
+
 const DAY = 86400000;
 
 function daysBetween(a: Date, b: Date): number {

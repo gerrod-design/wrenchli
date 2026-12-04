@@ -3,6 +3,7 @@ import {
   buildBrief,
   buildEvidence,
   calibrationFromLog,
+  likelihoodRange,
   reconcileOutcomes,
   type ShopEvidence,
 } from "../prospects";
@@ -285,5 +286,36 @@ describe("calibration and outcome audit", () => {
       [{ id: "d", shop_id: "y", reason: "No", declined_on: "2026-12-01" } as Decline],
     );
     expect(updates).toEqual([{ id: "e2", outcome: "failed" }]);
+  });
+});
+
+describe("likelihoodRange (display band)", () => {
+  it("always contains the point estimate", () => {
+    for (const probability of [0.05, 0.35, 0.5, 0.9]) {
+      for (const confidence of [0.05, 0.3, 0.65, 0.9]) {
+        const { low, high } = likelihoodRange({ probability, confidence });
+        expect(low).toBeLessThanOrEqual(probability);
+        expect(high).toBeGreaterThanOrEqual(probability);
+      }
+    }
+  });
+
+  it("widens as confidence falls and narrows as it rises", () => {
+    const thin = likelihoodRange({ probability: 0.35, confidence: 0.1 });
+    const solid = likelihoodRange({ probability: 0.35, confidence: 0.9 });
+    expect(thin.high - thin.low).toBeGreaterThan(solid.high - solid.low);
+    // The walkthrough case: identical-looking 35% estimates on thin
+    // evidence must read as a wide band, not a precise figure.
+    expect(thin.low).toBeCloseTo(0.125, 3);
+    expect(thin.high).toBeCloseTo(0.575, 3);
+    expect(solid.low).toBeCloseTo(0.325, 3);
+    expect(solid.high).toBeCloseTo(0.375, 3);
+  });
+
+  it("clamps the band inside 2%..98%", () => {
+    const lowEnd = likelihoodRange({ probability: 0.05, confidence: 0.05 });
+    expect(lowEnd.low).toBe(0.02);
+    const highEnd = likelihoodRange({ probability: 0.95, confidence: 0.05 });
+    expect(highEnd.high).toBe(0.98);
   });
 });

@@ -23,25 +23,40 @@ export function useCrmAccess(): CrmAccess {
 export default function CrmGuard({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useAuth();
   const [access, setAccess] = useState<CrmAccess | null>(null);
-  const [checking, setChecking] = useState(true);
+  // True only once the access check for the CURRENT user has settled.
+  // The not-approved notice may render only off this flag: an earlier
+  // version cleared its "checking" flag when the auth state first
+  // resolved with no user, so a signed-in approved user briefly saw
+  // the denial while their access row was still loading (the Dec 3
+  // walkthrough's false "Not approved" flash).
+  const [accessChecked, setAccessChecked] = useState(false);
+
+  // While the guard itself is on screen (checking, signed out, or not
+  // approved) the tab reads plainly as Pulse; CrmLayout sets the
+  // per-route title once the workspace opens.
+  useEffect(() => {
+    document.title = "Pulse";
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     if (!user) {
-      setChecking(false);
+      setAccess(null);
+      setAccessChecked(false);
       return;
     }
+    setAccessChecked(false);
     fetchMyAccess()
       .then((row) => {
         if (!cancelled) {
           setAccess(row);
-          setChecking(false);
+          setAccessChecked(true);
         }
       })
       .catch(() => {
         if (!cancelled) {
           setAccess(null);
-          setChecking(false);
+          setAccessChecked(true);
         }
       });
     return () => {
@@ -49,7 +64,7 @@ export default function CrmGuard({ children }: { children: React.ReactNode }) {
     };
   }, [user]);
 
-  if (loading || checking) {
+  if (loading || (user && !accessChecked)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-3">

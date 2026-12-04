@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCrmAccess } from "./CrmGuard";
+import { usePageTitle } from "./usePageTitle";
 import { Button } from "@/components/ui/button";
 import PulseLogo, { markPulseIntroPlayed, pulseIntroPlayed, type PulseLogoMode } from "./PulseLogo";
 import PulseVoice from "./PulseVoice";
@@ -29,9 +30,22 @@ export function usePulseDataLoading(loading: boolean) {
   }, [loading, report]);
 }
 
+/** Browser tab title for each Pulse route, so a /crm tab never reads
+ *  as the public homepage. */
+function crmRouteTitle(pathname: string): string {
+  if (pathname === "/crm") return "Pulse — Board";
+  if (pathname.startsWith("/crm/pipeline")) return "Pulse — Pipeline";
+  if (pathname.startsWith("/crm/owed")) return "Pulse — Owed list";
+  if (pathname.startsWith("/crm/brief")) return "Pulse — Brief";
+  if (pathname.startsWith("/crm/shops/")) return "Pulse — Shop";
+  return "Pulse";
+}
+
 export default function CrmLayout() {
   const { user, signOut } = useAuth();
   const access = useCrmAccess();
+  const { pathname } = useLocation();
+  usePageTitle(crmRouteTitle(pathname));
   const [dataLoading, setDataLoading] = useState(false);
   const [introDone, setIntroDone] = useState<boolean>(() => pulseIntroPlayed());
 

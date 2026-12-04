@@ -138,6 +138,30 @@ describe("filterShops", () => {
     expect(out.map((s) => s.id)).toEqual(["b"]);
     expect(filtersActive(withFilters({ city: "Detroit" }))).toBe(true);
   });
+
+  it("searches by shop name, case-insensitively", () => {
+    expect(filterShops(universe, withFilters({ search: "alpha" })).map((s) => s.id)).toEqual(["a"]);
+    expect(filterShops(universe, withFilters({ search: "MOTORS" })).map((s) => s.id)).toEqual(["b"]);
+    expect(filterShops(universe, withFilters({ search: "no such shop" }))).toHaveLength(0);
+  });
+
+  it("name search matches every query word in any order", () => {
+    expect(filterShops(universe, withFilters({ search: "cars city" })).map((s) => s.id)).toEqual(["c"]);
+    expect(filterShops(universe, withFilters({ search: "delta repair" })).map((s) => s.id)).toEqual(["d"]);
+  });
+
+  it("a blank search matches everything and does not activate the filters", () => {
+    expect(filterShops(universe, withFilters({ search: "   " }))).toHaveLength(4);
+    expect(filtersActive(withFilters({ search: "   " }))).toBe(false);
+    expect(filtersActive(withFilters({ search: "alpha" }))).toBe(true);
+  });
+
+  it("name search composes with the other filters", () => {
+    const out = filterShops(universe, withFilters({ search: "a", city: "Detroit" }));
+    expect(out.map((s) => s.id)).toEqual(["a", "b"]);
+    const none = filterShops(universe, withFilters({ search: "alpha", city: "Ann Arbor" }));
+    expect(none).toHaveLength(0);
+  });
 });
 
 describe("sortShops", () => {

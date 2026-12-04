@@ -227,7 +227,17 @@ export default function CrmBoard() {
       <PulseCheck />
 
       <Card>
-        <CardContent className="pt-4">
+        <CardContent className="pt-4 space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="bf-search">Search by name</Label>
+            <Input
+              id="bf-search"
+              type="search"
+              placeholder="Type a shop name…"
+              value={filters.search}
+              onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+            />
+          </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
             <div className="space-y-1">
               <Label htmlFor="bf-category">Category</Label>
