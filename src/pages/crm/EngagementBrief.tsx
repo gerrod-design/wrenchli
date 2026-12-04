@@ -22,6 +22,7 @@ import {
   type BriefItem,
   type EngagementBrief as Brief,
 } from "@/lib/crm/prospects";
+import { kindLabel } from "@/lib/crm/labels";
 import type { RecommendationLog } from "@/lib/crm/types";
 import { usePulseDataLoading } from "./CrmLayout";
 
@@ -46,7 +47,7 @@ function ItemCard({ item, rank }: { item: BriefItem; rank?: number }) {
               {item.shopName}
             </Link>{" "}
             <span className="text-sm font-normal text-muted-foreground">
-              {item.kind === "dealer" ? "Dealer" : "Independent"}
+              {kindLabel(item.kind)}
             </span>
           </p>
           <Badge variant="secondary">

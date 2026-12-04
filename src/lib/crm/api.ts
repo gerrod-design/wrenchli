@@ -63,6 +63,28 @@ export async function fetchShopCount(): Promise<number> {
   return count ?? 0;
 }
 
+/**
+ * Every shop in the target universe, paged past the PostgREST row cap.
+ * The prospecting board's filters run against this full set; surfaces
+ * that only need a working sample keep using fetchShops.
+ */
+export async function fetchAllShops(): Promise<Shop[]> {
+  const pageSize = 1000;
+  const all: Shop[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await crm()
+      .from("shops")
+      .select("*")
+      .order("name")
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as Shop[];
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+  return all;
+}
+
 export async function fetchShop(id: string): Promise<Shop | null> {
   const { data, error } = await crm().from("shops").select("*").eq("id", id).maybeSingle();
   if (error) throw error;

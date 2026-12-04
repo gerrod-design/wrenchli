@@ -34,6 +34,7 @@ import {
   updateTask,
 } from "@/lib/crm/api";
 import { computeFeeState } from "@/lib/crm/fees";
+import { kindLabel, segmentLabel } from "@/lib/crm/labels";
 import {
   LIFECYCLE_STEPS,
   STEP_ARTIFACTS,
@@ -200,8 +201,10 @@ export default function CrmShop() {
           {shop.email ? ` · ${shop.email}` : ""}
         </p>
         <div className="flex gap-2 mt-2 flex-wrap">
-          <Badge variant="secondary" className="capitalize">{shop.kind}</Badge>
-          {shop.segment && <Badge variant="outline">{shop.segment}</Badge>}
+          <Badge variant="secondary">{kindLabel(shop.kind)}</Badge>
+          {shop.segment && segmentLabel(shop.segment) !== kindLabel(shop.kind) && (
+            <Badge variant="outline">{segmentLabel(shop.segment)}</Badge>
+          )}
           <FreshnessBadge confirmedAt={shop.capacity_confirmed_at} />
         </div>
         {shop.notes && <p className="text-sm mt-3 whitespace-pre-wrap">{shop.notes}</p>}
