@@ -29,7 +29,7 @@ Access, more than parts. On a four-cylinder engine with the plugs on top, the jo
 
 ## A note on scope
 
-Plugs are replaced as a set, and this range prices the set. A quote for one plug is not the same job. While the plugs are out, a good shop looks at their condition, because plug wear patterns say a lot about how each cylinder has been running, and it may flag ignition coils or wires that are near the end of their life. Those are separate parts with separate prices, and they should be itemized, not folded in silently.
+Plugs are replaced as a set, and this range prices the set. A quote for one plug is not the same job. While the plugs are out, a good shop looks at their condition, because plug wear patterns say a lot about how each cylinder has been running, and it may flag ignition coils or wires that are near the end of their life. Those are separate parts with separate prices, and they belong on the quote as their own itemized lines, so you can see exactly what is plugs and what is not.
 
 ## Is it safe to keep driving?
 

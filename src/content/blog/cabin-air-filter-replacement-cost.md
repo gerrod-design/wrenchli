@@ -25,11 +25,11 @@ It cleans the air coming into the cabin through the heating and air conditioning
 
 ## Why the price range is wide
 
-Access and filter type. On most cars the filter sits behind the glove box and swaps in minutes. On a few models, trim panels have to come off to reach it, and the labor grows. Filter type matters too: a basic paper filter sits at the low end, and a charcoal or allergen-rated filter costs more. When a shop quotes the job during another service, ask for the parts and labor split, because on the easy-access cars the labor should be small, and a quote at the top of the range for a glove-box filter deserves a question.
+Access and filter type. On most cars the filter sits behind the glove box and swaps in minutes. On a few models, trim panels have to come off to reach it, and the labor grows. Filter type matters too: a basic paper filter sits at the low end, and a charcoal or allergen-rated filter costs more. When a shop quotes the job during another service, ask for the parts and labor split. On the easy-access cars the labor is a small part of the price, so the split shows you exactly what you are paying for, and a quote at the top of the range usually means a dealership or a premium filter is in the mix.
 
 ## How often is it due?
 
-Most makers state an interval in the owner's manual, commonly around 15,000 to 30,000 miles, and dusty or high-pollen driving shortens it. It is a common add-on suggestion at oil change time, and it is one of the few add-ons that is easy to verify: ask to see the old filter. A genuinely clogged one is visibly gray or black and full of debris. If it comes out white and clean, it did not need changing.
+Most makers state an interval in the owner's manual, commonly around 15,000 to 30,000 miles, and dusty or high-pollen driving shortens it. It is a common add-on suggestion at oil change time, and it is one of the easiest recommendations for a shop to show you rather than tell you: ask to see the old filter. A genuinely clogged one is visibly gray or black and full of debris, and a good shop is glad to set it next to the new one so you can see why it is making the call.
 
 ## Is this a do-it-yourself job?
 

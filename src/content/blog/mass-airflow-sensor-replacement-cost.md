@@ -29,7 +29,7 @@ The part tier matters more than the labor on this job. A budget sensor and a bra
 
 ## One caution before you pay for a sensor
 
-A dirty sensor is not always a dead sensor. Dust and oil film on the sensing element can skew the reading, and a shop can check the live readings and inspect the element before quoting a replacement. A torn intake boot or a vacuum leak after the sensor can also produce the same codes, because unmetered air is entering the engine. Ask the shop what it checked before it settled on the sensor itself.
+A dirty sensor is not always a dead sensor. Dust and oil film on the sensing element can skew the reading, and a shop can check the live readings and inspect the element before quoting a replacement. A torn intake boot or a vacuum leak after the sensor can also produce the same codes, because unmetered air is entering the engine. Ask the shop what it checked. The live readings and the condition of the element are what separate a dirty sensor from a dead one, and the shop can walk you through both.
 
 ## Is it safe to keep driving?
 

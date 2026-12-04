@@ -14,7 +14,7 @@ Keep one record per car that holds its identity, its service history with dates 
 
 **The car's identity.** Year, make, model, and VIN. In the Garage you can add a car by VIN, and the year, make, and model fill in automatically, or add it by hand, with photos. The VIN is what ties recalls, parts, and service information to your exact car rather than to cars like it.
 
-**Every service, with a date and a mileage.** Oil changes, brakes, tires, belts, filters, fluid services: what was done, when, at what mileage, and by whom. This is the record that answers the questions that decide real money. Is the timing belt due? That depends on when it was last done, in miles and in years. Are the spark plugs due? Same question. A shop that can see a real history does not sell you work the car has already had, and a shop that asks for the history before quoting is showing its working.
+**Every service, with a date and a mileage.** Oil changes, brakes, tires, belts, filters, fluid services: what was done, when, at what mileage, and by whom. This is the record that answers the questions that decide real money. Is the timing belt due? That depends on when it was last done, in miles and in years. Are the spark plugs due? Same question. When a shop can see a real history, work the car has already had does not get quoted a second time by mistake, and a shop that asks for the history before quoting is showing its working.
 
 **Your assessments.** When you run the free Wrenchli assessment on a symptom, you can save that assessment in your Garage, attached to the vehicle. Months later, when the same noise comes back, you are not starting from memory: you have what the car was doing, what the likely causes were, and what happened next, in one timeline.
 
@@ -22,8 +22,8 @@ Keep one record per car that holds its identity, its service history with dates 
 
 ## Why this pays, in plain terms
 
-- **You stop paying twice.** Work that is already done and recorded does not get sold to you again as a precaution.
-- **Intervals become facts, not feelings.** Maintenance due dates are arithmetic on the last date and mileage. Without the record, every interval is a guess, and guesses get resolved in the seller's favor.
+- **You stop paying twice.** Work that is already done and recorded is on the page in front of both of you, so it does not get quoted again by mistake or repeated as a precaution.
+- **Intervals become facts, not feelings.** Maintenance due dates are arithmetic on the last date and mileage. Without the record, every interval is a guess, and a guess can cost you either way: work done before it is due, or work left until it causes a bigger problem.
 - **The next conversation starts further ahead.** Whether it is a shop, a buyer, or you deciding if a repair is worth it on an older car, a complete history is the strongest evidence the car has been cared for. That is a statement about evidence, not a promise about resale price: no record guarantees what a car will sell for, and this one does not either.
 - **Recalls and known issues attach to the right car.** A record keyed to the VIN is what lets model-specific information find your car instead of a car that merely resembles it.
 
