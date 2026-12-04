@@ -50,6 +50,19 @@ export async function fetchShops(): Promise<Shop[]> {
   return (data ?? []) as Shop[];
 }
 
+/**
+ * Exact total of shop accounts in the target universe. fetchShops is
+ * capped by PostgREST's row limit (1,000), so a header total must come
+ * from a real count query, never from the loaded page's length.
+ */
+export async function fetchShopCount(): Promise<number> {
+  const { count, error } = await crm()
+    .from("shops")
+    .select("id", { count: "exact", head: true });
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function fetchShop(id: string): Promise<Shop | null> {
   const { data, error } = await crm().from("shops").select("*").eq("id", id).maybeSingle();
   if (error) throw error;

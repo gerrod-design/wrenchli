@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, Plus } from "lucide-react";
-import { createPursuit, createShop, fetchPursuits, fetchShops } from "@/lib/crm/api";
+import { createPursuit, createShop, fetchPursuits, fetchShopCount, fetchShops } from "@/lib/crm/api";
 import PulseCheck from "./PulseCheck";
 import { capacityFreshness } from "@/lib/crm/fees";
 import type { Pursuit, Shop } from "@/lib/crm/types";
@@ -38,6 +38,7 @@ export default function CrmBoard() {
   const access = useCrmAccess();
   const canWrite = access.role === "operator";
   const [shops, setShops] = useState<Shop[]>([]);
+  const [shopCount, setShopCount] = useState(0);
   const [pursuits, setPursuits] = useState<Pursuit[]>([]);
   const [loading, setLoading] = useState(true);
   usePulseDataLoading(loading);
@@ -49,8 +50,9 @@ export default function CrmBoard() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [s, p] = await Promise.all([fetchShops(), fetchPursuits()]);
+      const [s, p, total] = await Promise.all([fetchShops(), fetchPursuits(), fetchShopCount()]);
       setShops(s);
+      setShopCount(total);
       setPursuits(p);
       setError("");
     } catch (e) {
@@ -120,7 +122,7 @@ export default function CrmBoard() {
         <div>
           <h1 className="font-heading text-2xl font-semibold">Prospecting board</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {shops.length} {shops.length === 1 ? "account" : "accounts"} in the target universe.
+            {shopCount} {shopCount === 1 ? "account" : "accounts"} in the target universe.
             A shop with no pursuit has not been decided yet.
           </p>
         </div>
