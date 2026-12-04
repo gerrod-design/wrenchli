@@ -39,6 +39,7 @@ import VehiclePhotoPicker from "@/components/garage/VehiclePhotoPicker";
 import { useResolvedVehiclePhoto, useVehicleOwnerPhoto } from "@/hooks/useVehicleOwnerPhoto";
 import { attachVehiclePhotoIfSelected, type VehiclePhotoClient } from "@/lib/vehiclePhoto";
 import { claimHandoffsForVehicle, fetchAssessmentSummaries, type AssessmentSummary } from "@/lib/handoffLink";
+import { isSameVehicle, isUniqueViolation } from "@/lib/vehicleMatch";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 30 }, (_, i) => CURRENT_YEAR - i);
@@ -187,14 +188,42 @@ function AddVehicleDialog({
         .select("id")
         .single();
 
-      if (error) throw error;
+      // Duplicate add: the per-owner uniqueness rule (unique index on
+      // year/make/model/trim) rejects a vehicle that is already in the
+      // garage with a raw 23505, whose message names the database
+      // constraint. Resolve it to the existing vehicle and continue down
+      // the success path with that vehicle's id, so the owner hears
+      // "already in your garage" instead of a database error.
+      // (useGarageSync already treats 23505 the same way.)
+      let addedId = data?.id as string | undefined;
+      let alreadyInGarage = false;
+      if (error) {
+        if (!isUniqueViolation(error)) throw error;
+        const { data: existingRows } = await supabase
+          .from("user_vehicles")
+          .select("id, year, make, model, trim")
+          .eq("user_id", user.id)
+          .eq("is_active", true);
+        const existing = (existingRows ?? []).find((row) =>
+          isSameVehicle(row, {
+            year: parseInt(year),
+            make,
+            model,
+            trim: trim || null,
+          }),
+        );
+        if (!existing) throw error;
+        addedId = existing.id;
+        alreadyInGarage = true;
+      }
+      if (!addedId) throw new Error("Failed to add vehicle");
 
       // Batch 5 (R-50): a mileage typed at add time becomes the vehicle's
       // first ledger reading — dated today, sourced to the owner — never a
       // bare attribute on the vehicle row.
-      if (data?.id && mileage) {
+      if (mileage) {
         const { error: readingError } = await supabase.from("vehicle_mileage_readings").insert({
-          vehicle_id: data.id,
+          vehicle_id: addedId,
           owner_user_id: user.id,
           odometer_value: parseInt(mileage),
           unit: "mi",
@@ -212,9 +241,9 @@ function AddVehicleDialog({
       // is surfaced to the user, never swallowed to the console — the Garage
       // also flags the vehicle with a "recall status unavailable" notice
       // until a check succeeds.
-      if (data?.id) {
+      if (addedId) {
         supabase.functions.invoke("check-recalls", {
-          body: { user_vehicle_id: data.id, make, model, year: parseInt(year) },
+          body: { user_vehicle_id: addedId, make, model, year: parseInt(year) },
         }).then(({ error: recallError }) => {
           if (recallError) {
             toast.warning(
@@ -228,11 +257,11 @@ function AddVehicleDialog({
         });
       }
 
-      if (data?.id) {
+      if (addedId) {
         try {
           await attachVehiclePhotoIfSelected(supabase as unknown as VehiclePhotoClient, {
             userId: user.id,
-            vehicleId: data.id,
+            vehicleId: addedId,
             file: photoFile,
           });
         } catch {
@@ -246,7 +275,7 @@ function AddVehicleDialog({
       // nothing the user sees beyond the missing link.
       try {
         const linkedCount = await claimHandoffsForVehicle({
-          id: data.id,
+          id: addedId,
           year: parseInt(year),
           make,
           model,
@@ -261,9 +290,13 @@ function AddVehicleDialog({
         // claim is best-effort; ignore
       }
 
-      toast.success("Vehicle added to your garage!");
-      onAdded(data?.id);
-      setAddedVehicleId(data?.id ?? null);
+      toast.success(
+        alreadyInGarage
+          ? "That vehicle is already in your garage."
+          : "Vehicle added to your garage!",
+      );
+      onAdded(addedId);
+      setAddedVehicleId(addedId);
     } catch (err: any) {
       console.error("[Garage] add error:", err);
       toast.error(err?.message || "Failed to add vehicle");
