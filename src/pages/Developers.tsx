@@ -567,20 +567,20 @@ export default function Developers() {
   -H "x-api-key: YOUR_API_KEY" \\
   -d '{
     "vehicle": { "year": 2019, "make": "Honda", "model": "Civic", "mileage": 67200 },
-    "symptoms": ["Grinding noise when braking"]
+    "symptoms": ["Battery warning light on and the car will not start"]
   }'
 
 # 200 response (abridged — the full object also mirrors this under "assessment"
 # and adds "recommendations" and "wrenchli_services" links):
 {
   "diagnosis": {
-    "probable_issue": "Brake System Issue",
-    "description": "Grinding noises typically indicate worn brake pads that need replacement. This can damage rotors if not addressed promptly.",
+    "probable_issue": "Charging System Issue",
+    "description": "A failing alternator stops charging the battery while the engine runs, so the battery drains until the car will not start. The charging system should be tested before the battery is replaced.",
     "urgency": "high",
-    "cost_estimate": { "min": 155, "max": 325 },
+    "cost_estimate": { "min": 445, "max": 940 },
     "rate_source": "wrenchli_editorial_rate_table_v1"
   },
-  "assessment_title": "Brake System Issue"
+  "assessment_title": "Charging System Issue"
 }`}</pre>
             <p className="text-sm text-muted-foreground mt-4">
               The legacy name <span className="font-mono text-foreground">POST /api-diagnose</span>{" "}

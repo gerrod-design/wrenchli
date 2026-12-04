@@ -118,7 +118,7 @@ const sharedScreens = [
               </div>
               <div className="rounded bg-muted px-2 py-1">
                 <p className="text-[7px] text-muted-foreground">Professional</p>
-                <p className="text-[9px] font-bold text-foreground">$155–$325</p>
+                <p className="text-[9px] font-bold text-foreground">Not published yet</p>
               </div>
             </div>
           </div>
@@ -355,7 +355,7 @@ const shopScreens = [
             <p className="text-[10px] font-bold text-foreground mb-1">Brake pads — likely cause</p>
             <div className="rounded bg-muted px-2 py-1 flex justify-between">
               <span className="text-[8px] text-muted-foreground">Typical shop range</span>
-              <span className="text-[8px] font-bold text-foreground">$155–$325</span>
+              <span className="text-[8px] font-bold text-foreground">Not published yet</span>
             </div>
             <div className="mt-1.5 rounded-full bg-amber-500/10 px-2 py-0.5 text-center">
               <span className="text-[7px] font-bold text-amber-600">Urgency: Soon — fix promptly</span>

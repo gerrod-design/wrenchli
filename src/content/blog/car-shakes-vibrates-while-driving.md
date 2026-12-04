@@ -2,7 +2,7 @@
 title: "Why Is My Car Shaking? Causes, Costs and What to Check First"
 date: "2026-04-12"
 figures_verified: "2026-11-16"
-excerpt: "Car shaking at highway speed, when braking, or at idle? When it happens points to the cause. Likely fixes and costs, from a $40 to $80 tire balance to rotors at $240 to $560."
+excerpt: "Car shaking at highway speed, when braking, or at idle? When it happens points to the cause. Likely fixes and what they cost, from a $40 to $80 tire balance on up."
 author: "Team Wrenchli"
 tags: ["vibration", "shaking", "tires", "alignment", "suspension"]
 ---
@@ -70,12 +70,14 @@ The range is wide because the causes are so varied. The ranges below span indepe
 - **Tire rotation and balance:** $60–$100
 - **Wheel alignment:** $80–$150
 - **Tire replacement (one tire):** $100–$250 depending on size and brand
-- **Brake rotor replacement (per axle):** $240–$560 parts and labor
+- **Brake rotor replacement (per axle):** parts and labor; range not published yet (see the correction below)
 - **Tie rod end replacement:** $150–$400 per side
 - **Ball joint replacement:** $200–$500 per joint
 - **CV axle replacement:** $250–$600 per side
 - **Engine mount replacement:** $200–$600 per mount
 - **Spark plug replacement:** $155–$460 depending on engine type
+
+Correction (December 4, 2026): This article previously showed a cost range for brake rotor replacement. Wrenchli only shows cost ranges that have passed its full verification grading, and this range has not passed yet, so it has been removed. If the range passes grading in the future, it will be restored. A shop can price rotor replacement after measuring the rotors.
 
 The most common scenario (unbalanced tires causing highway vibration) is a $40–$80 fix. But if you drive on unbalanced tires long enough, the uneven wear forces you into new tires at $400–$1,000 for a set. Early action saves money here, just like with brakes.
 

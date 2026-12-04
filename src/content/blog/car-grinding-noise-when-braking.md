@@ -2,7 +2,7 @@
 title: "Grinding Noise When Braking: Causes and What the Fix Costs"
 date: "2026-04-12"
 figures_verified: "2026-11-16"
-excerpt: "Brakes grinding? The pads have usually worn to metal, and the rotors are next. Pads alone run $155 to $325; waiting until the rotors go takes it to $355 to $745."
+excerpt: "Brakes grinding? The pads have usually worn to metal, and the rotors are next. Catching it at the pads is the smaller job; waiting until the rotors go makes it a bigger one."
 author: "Team Wrenchli"
 tags: ["brakes", "grinding noise", "brake pads", "rotors", "car noise"]
 ---
@@ -45,15 +45,17 @@ Less common but worth mentioning: a failing wheel bearing can produce a grinding
 
 ## What brake grinding repairs cost
 
-Costs depend on the root cause and how long you waited to address it. The ranges below span independent shops using quality aftermarket parts at the low end to dealership service departments using factory parts at the high end:
+Costs depend on the root cause and how long you waited to address it. Where a range is shown below, it spans independent shops using quality aftermarket parts at the low end to dealership service departments using factory parts at the high end:
 
-- **Brake pad replacement (front or rear):** $155–$325 per axle, parts and labor
-- **Brake pad and rotor replacement:** $355–$745 per axle
+- **Brake pad replacement (front or rear):** per axle, parts and labor; range not published yet (see the correction below)
+- **Brake pad and rotor replacement:** per axle; range not published yet (see the correction below)
 - **Caliper replacement:** per caliper, parts and labor; the price varies too much by vehicle to publish a responsible range, so ask your shop for the figure on yours
 - **Rotor resurfacing (if still within spec):** $50–$100 per rotor
-- **Wheel bearing replacement:** $275–$585 per wheel
+- **Wheel bearing replacement:** per wheel; range not published yet (see the correction below)
 
-Here's the important math: replacing brake pads early costs $155–$325. Waiting until the pads destroy the rotors costs $355–$745. That's double the cost for the same axle, just because you waited a few weeks.
+Correction (December 4, 2026): This article previously showed cost ranges for brake pad replacement, brake pad and rotor replacement, and wheel bearing replacement. Wrenchli only shows cost ranges that have passed its full verification grading, and these ranges have not passed yet, so they have been removed. If a range passes grading in the future, it will be restored. A shop can price each of these repairs after a hands-on look.
+
+Here's the important math: replacing brake pads early is the smaller job. Waiting until the pads destroy the rotors turns it into a pads-and-rotors job on the same axle, about double the cost, just because you waited a few weeks.
 
 ## Is it safe to drive with grinding brakes
 
@@ -97,7 +99,7 @@ A shop that measures rather than guesses is a shop that gets it right the first 
 
 No. Wrenchli does not treat brake work as a do-it-yourself repair, and neither should you. Brakes are the system that stops the car, and pad work done wrong can fail without warning. Doing it right also takes measurements most home toolboxes cannot make: pad thickness on all four wheels, rotor thickness and condition, and caliper function on both sides of the axle.
 
-Have a shop do it. The professional ranges above are what the job costs done properly, and the five questions in the section before this one will help you confirm the shop measured before it recommended.
+Have a shop do it. The five questions in the section before this one will help you confirm the shop measured before it recommended.
 
 If you want a clearer picture before the visit, [run your symptoms through Wrenchli's free assessment](https://www.wrenchli.net). It takes two minutes and lays out the likely causes and the shop cost range for each.
 

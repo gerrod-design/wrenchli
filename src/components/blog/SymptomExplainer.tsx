@@ -22,8 +22,8 @@ const EXPLAINER_DATA: Record<string, ExplainerData> = {
     urgency: "soon",
     urgencyLabel: "Address within 1–2 weeks",
     causes: [
-      { name: "Worn Brake Pads", probability: 65, costRange: "$155–$325", description: "Friction material is gone — metal backing plate is grinding against the rotor." },
-      { name: "Damaged or Warped Rotors", probability: 25, costRange: "$240–$560", description: "Grooves, scoring, or heat warping from extended pad wear." },
+      { name: "Worn Brake Pads", probability: 65, description: "Friction material is gone — metal backing plate is grinding against the rotor. Wrenchli is not publishing a cost range for this repair yet, so no figure is shown for this cause." },
+      { name: "Damaged or Warped Rotors", probability: 25, description: "Grooves, scoring, or heat warping from extended pad wear. Wrenchli is not publishing a cost range for this repair yet, so no figure is shown for this cause." },
       { name: "Stuck Caliper or Debris", probability: 10, description: "Caliper seized or road debris lodged between pad and rotor. Caliper pricing varies too much by vehicle to publish a responsible range, so no figure is shown for this cause." },
     ],
   },
@@ -34,7 +34,7 @@ const EXPLAINER_DATA: Record<string, ExplainerData> = {
     urgencyLabel: "Plan a shop visit",
     causes: [
       { name: "Unbalanced or Worn Tires", probability: 50, costRange: "$20–$150", description: "Lost wheel weight, uneven tread wear, or tire defect causing high-speed wobble." },
-      { name: "Warped Brake Rotors", probability: 30, costRange: "$240–$560", description: "Pulsation felt in steering wheel or pedal when braking at speed." },
+      { name: "Warped Brake Rotors", probability: 30, description: "Pulsation felt in steering wheel or pedal when braking at speed. Wrenchli is not publishing a cost range for this repair yet, so no figure is shown for this cause." },
       { name: "Worn Suspension Components", probability: 20, costRange: "$200–$1,500", description: "Ball joints, tie rods, or control arm bushings past service life." },
     ],
   },
@@ -44,9 +44,9 @@ const EXPLAINER_DATA: Record<string, ExplainerData> = {
     urgency: "immediate",
     urgencyLabel: "Needs attention now",
     causes: [
-      { name: "Weak or Dead Battery", probability: 70, costRange: "$160–$350", description: "Not enough amperage to engage the starter — rapid clicking is the giveaway." },
+      { name: "Weak or Dead Battery", probability: 70, description: "Not enough amperage to engage the starter — rapid clicking is the giveaway. Wrenchli is not publishing a cost range for this repair yet, so no figure is shown for this cause." },
       { name: "Failed Starter Motor", probability: 20, costRange: "$395–$840", description: "Single loud click then silence — solenoid fires but motor won't turn." },
-      { name: "Corroded Battery Connections", probability: 10, costRange: "$55–$165", description: "Buildup on terminals blocking current flow; a shop cleans and services the connections." },
+      { name: "Corroded Battery Connections", probability: 10, description: "Buildup on terminals blocking current flow; a shop cleans and services the connections. Wrenchli is not publishing a cost range for this service yet, so no figure is shown for this cause." },
     ],
   },
 };

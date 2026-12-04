@@ -14,8 +14,11 @@ interface RepairData {
   seoDescription: string;
   heroHeading: string;
   heroSub: string;
-  costLow: number;
-  costHigh: number;
+  /** Null when the repair's book entry has not passed credibility
+   * grading (verdict not SOUND); the page then shows the honest
+   * not-published posture instead of a range. */
+  costLow: number | null;
+  costHigh: number | null;
   timeEstimate: string;
   urgency: "low" | "medium" | "high";
   urgencyLabel: string;
@@ -142,19 +145,23 @@ const REPAIRS: Record<string, RepairData> = {
   "brake-pad-replacement": {
     slug: "brake-pad-replacement",
     title: "Brake Pad Replacement",
-    seoTitle: "Brake Pad Replacement Cost — $155–$325 Per Axle",
+    seoTitle: "Brake Pad Replacement Cost Guide",
     seoDescription:
-      "How much does brake pad replacement cost? See the typical per-axle range and the warning signs, and get a free assessment. Brake work is a shop job.",
+      "How much does brake pad replacement cost? What drives the price, why Wrenchli is not publishing a range for this repair yet, and the warning signs to watch for. Brake work is a shop job.",
     heroHeading: "Brake Pads Worn Down?",
-    heroSub: "Get an instant cost estimate, then have a shop do this safety-critical job.",
-    costLow: 155,
-    costHigh: 325,
+    heroSub: "What this repair involves, what drives the price, and how to get it priced for your exact vehicle.",
+    // Ship 1 (Dec 4, 2026 panel decision): the $155-$325 range came from
+    // the price book's brake_pads entry, graded SUSPECT. The suppression
+    // rule retires it until the entry is re-graded SOUND.
+    costLow: null,
+    costHigh: null,
     timeEstimate: "1–2 hours per axle",
     urgency: "high",
     urgencyLabel: "Safety critical — don't delay",
     description: [
       "Brake pads are wear items that need regular replacement. When the friction material wears thin, braking performance decreases significantly, increasing stopping distances and risking safety.",
       "Most brake pads last 30,000–70,000 miles depending on driving habits, vehicle weight, and pad material. Replacing them promptly prevents damage to more expensive components like rotors and calipers.",
+      "Wrenchli is not publishing a cost range for this repair yet: every range we show has to pass our credibility grading, and this one has not passed yet. We would rather tell you that than hand you a number we cannot stand behind. A shop can price the job for your exact vehicle after measuring pad and rotor thickness.",
     ],
     symptoms: [
       "Squealing or squeaking noise when braking",
@@ -197,18 +204,22 @@ const REPAIRS: Record<string, RepairData> = {
   "oil-change": {
     slug: "oil-change",
     title: "Oil Change",
-    seoTitle: "Oil Change Cost — $75–$140 | DIY or Shop Estimates",
+    seoTitle: "Oil Change Cost Guide | DIY or Shop Estimates",
     seoDescription:
-      "How much does an oil change cost? Get instant estimates for conventional or synthetic oil, or follow our DIY guide to save.",
+      "How much does an oil change cost? What drives the price, why Wrenchli is not publishing a range for this service yet, or follow our DIY guide to do it yourself.",
     heroHeading: "Time for an Oil Change?",
     heroSub: "Do it yourself or have a shop do it — we'll walk you through both.",
-    costLow: 75,
-    costHigh: 140,
+    // Ship 1 (Dec 4, 2026 panel decision): the $75-$140 range came from
+    // the price book's oil_change entry, graded SUSPECT. The suppression
+    // rule retires it until the entry is re-graded SOUND.
+    costLow: null,
+    costHigh: null,
     timeEstimate: "30–60 minutes",
     urgency: "medium",
     urgencyLabel: "Overdue oil damages your engine",
     description: [
       "Regular oil changes are the single most important maintenance you can do for your engine. Motor oil lubricates moving parts, reduces friction, and carries away heat and contaminants.",
+      "Wrenchli is not publishing a cost range for this service yet: every range we show has to pass our credibility grading, and this one has not passed yet. We would rather tell you that than hand you a number we cannot stand behind. A shop can price the job for your exact vehicle, and the DIY tutorial below walks you through doing it yourself.",
       <>Skipping oil changes leads to sludge buildup, accelerated engine wear, and eventually catastrophic failure. Most vehicles need an oil change every 5,000–7,500 miles for synthetic oil, or 3,000–5,000 miles for conventional. Check our <Link to="/diy" className="text-primary underline hover:text-primary/80">DIY oil change tutorial</Link> to save 50% or more.</>,
     ],
     symptoms: [
@@ -395,12 +406,16 @@ export default function RepairGuide() {
     description: repair.seoDescription,
     provider: { "@type": "Organization", name: "Wrenchli", url: "https://www.wrenchli.net" },
     areaServed: { "@type": "Country", name: "United States" },
-    offers: {
-      "@type": "AggregateOffer",
-      lowPrice: repair.costLow,
-      highPrice: repair.costHigh,
-      priceCurrency: "USD",
-    },
+    ...(repair.costLow !== null && repair.costHigh !== null
+      ? {
+          offers: {
+            "@type": "AggregateOffer",
+            lowPrice: repair.costLow,
+            highPrice: repair.costHigh,
+            priceCurrency: "USD",
+          },
+        }
+      : {}),
   };
 
   return (
@@ -429,7 +444,7 @@ export default function RepairGuide() {
           {/* Key stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
             {[
-              { icon: DollarSign, label: "Estimated Cost", value: `$${repair.costLow}–$${repair.costHigh}` },
+              { icon: DollarSign, label: "Estimated Cost", value: repair.costLow !== null && repair.costHigh !== null ? `$${repair.costLow}–$${repair.costHigh}` : "Not published yet" },
               { icon: Clock, label: "Time Estimate", value: repair.timeEstimate },
               { icon: Wrench, label: "DIY?", value: repair.urgency === "high" ? "Shop recommended" : "Possible" },
               { icon: AlertTriangle, label: "Urgency", value: repair.urgencyLabel },
@@ -593,7 +608,7 @@ export function RepairGuidesIndex() {
                     <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <DollarSign className="h-3.5 w-3.5" />
-                        ${g.costLow}–${g.costHigh}
+                        {g.costLow !== null && g.costHigh !== null ? `$${g.costLow}–$${g.costHigh}` : "Not published yet"}
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />

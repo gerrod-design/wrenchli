@@ -113,7 +113,7 @@ export const desktopSharedScreens = [
               </div>
               <div className="rounded-lg bg-muted px-4 py-2">
                 <p className="text-[10px] text-muted-foreground">Professional</p>
-                <p className="text-sm font-bold text-foreground">$155–$325</p>
+                <p className="text-sm font-bold text-foreground">Not published yet</p>
               </div>
             </div>
           </div>

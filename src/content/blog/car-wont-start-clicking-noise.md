@@ -25,10 +25,10 @@ The type of clicking narrows the cause immediately. Pay attention to whether you
 
 | Click pattern | What it usually means | First check | Likely repair and cost |
 |---|---|---|---|
-| Rapid clicking (click-click-click) | The battery is too weak to crank the engine | Try a jump start, then check the terminal connections | Battery replacement, $160 to $350; terminal cleaning, $55 to $165 |
+| Rapid clicking (click-click-click) | The battery is too weak to crank the engine | Try a jump start, then check the terminal connections | Battery replacement; terminal cleaning |
 | Single loud click | The starter motor or solenoid is not turning, or power is not reaching it | Check that the cable connections are tight and clean | Starter replacement, $395 to $840; solenoid replacement, $150 to $400 |
-| Slow crank, then clicks | The battery is nearly flat, or a poor connection is choking the current | Jump start, then have the battery load-tested | Battery replacement, $160 to $350 |
-| No sound at all | The battery is completely dead, or a main connection is broken | Check the terminals and whether the dash lights come on | Terminal repair, or battery replacement, $160 to $350 |
+| Slow crank, then clicks | The battery is nearly flat, or a poor connection is choking the current | Jump start, then have the battery load-tested | Battery replacement |
+| No sound at all | The battery is completely dead, or a main connection is broken | Check the terminals and whether the dash lights come on | Terminal repair, or battery replacement |
 
 ### Rapid clicking (click-click-click-click)
 
@@ -120,14 +120,16 @@ One more possibility if the clicking is rapid even on a jump: the battery may be
 
 ## How much does it cost to fix a clicking no start?
 
-Costs vary by cause, but here's what to expect. The ranges below span independent shops using quality aftermarket parts at the low end to dealership service departments using factory parts at the high end:
+Costs vary by cause, but here's what to expect. Where a range is shown below, it spans independent shops using quality aftermarket parts at the low end to dealership service departments using factory parts at the high end:
 
-- **Battery replacement:** $160–$350 installed, depending on battery size and brand
-- **Battery terminal cleaning:** $55–$165 at a shop, or free if you do it yourself
+- **Battery replacement:** installed; the price depends on battery size and brand, and the range is not published yet (see the correction below)
+- **Battery terminal cleaning:** at a shop, or free if you do it yourself; range not published yet (see the correction below)
 - **Starter motor replacement:** $395–$840 parts and labor, depending on vehicle
 - **Starter solenoid replacement:** $150–$400 if separate from the starter
 - **Alternator replacement (if battery wasn't charging):** $445–$940
 - **Parasitic drain assessment:** $80–$150 for the assessment time, plus repair cost
+
+Correction (December 4, 2026): This article previously showed cost ranges for battery replacement and battery terminal cleaning. Wrenchli only shows cost ranges that have passed its full verification grading, and these ranges have not passed yet, so they have been removed. If a range passes grading in the future, it will be restored. A shop can price each of these repairs after testing the battery.
 
 The battery-related fixes (replacement, terminal cleaning, or a jump plus recharge) are by far the most affordable. If a shop immediately quotes you a starter replacement without testing the battery first, push back and ask them to load-test the battery before proceeding.
 
