@@ -14,6 +14,7 @@ const NAV = [
   { to: "/crm/queue", label: "Work queue", end: false },
   { to: "/crm/owed", label: "Owed list", end: false },
   { to: "/crm/brief", label: "Engagement brief", end: false },
+  { to: "/crm/scorecard", label: "Valuation scorecard", end: false, ownerOnly: true },
 ];
 
 /**
@@ -39,6 +40,7 @@ function crmRouteTitle(pathname: string): string {
   if (pathname.startsWith("/crm/queue")) return "Pulse — Queue";
   if (pathname.startsWith("/crm/owed")) return "Pulse — Owed list";
   if (pathname.startsWith("/crm/brief")) return "Pulse — Brief";
+  if (pathname.startsWith("/crm/scorecard")) return "Pulse — Scorecard";
   if (pathname.startsWith("/crm/shops/")) return "Pulse — Shop";
   return "Pulse";
 }
@@ -76,7 +78,7 @@ export default function CrmLayout() {
             </div>
           </div>
           <nav className="flex items-center gap-1 ml-auto">
-            {NAV.map((item) => (
+            {NAV.filter((item) => !("ownerOnly" in item && item.ownerOnly) || access.role === "owner").map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

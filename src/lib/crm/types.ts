@@ -340,3 +340,91 @@ export interface ShopReview {
   reviewed_at: string;
   created_at: string;
 }
+
+/** A valuation planning milestone, from the current baseline through target and exit-reference scenarios. */
+export interface ValuationGoal {
+  id: string;
+  slug: string;
+  kind: ValuationGoalKind;
+  /** Constrained in the database to goal-planning figures only; never a 409A or fair-market-value record. */
+  basis: "goal_planning";
+  label: string;
+  target_value: number | null;
+  target_date: string | null;
+  as_of: string | null;
+  note: string | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ValuationGoalKind =
+  | "current"
+  | "target"
+  | "accelerated"
+  | "stretch"
+  | "exit_reference";
+
+/** A measurable milestone that provides evidence of progress toward a valuation goal. */
+export interface ProofPoint {
+  id: string;
+  slug: string;
+  goal_id: string | null;
+  label: string;
+  detail: string | null;
+  measure_label: string | null;
+  target_count: number | null;
+  actual_count: number | null;
+  due_date: string;
+  status: ProofPointStatus;
+  evidence: string | null;
+  achieved_on: string | null;
+  status_updated_at: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ProofPointStatus = "pending" | "at_risk" | "met" | "missed";
+
+/** An external relationship that can unlock data, distribution, capacity, capital, or credibility. */
+export interface StrategicPartner {
+  id: string;
+  name: string;
+  category: PartnerCategory;
+  criticality: PartnerCriticality;
+  goal_id: string | null;
+  proof_point_id: string | null;
+  owner_label: string | null;
+  next_step: string | null;
+  target_date: string | null;
+  status: PartnerStatus;
+  placeholder: boolean;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PartnerCategory =
+  | "data"
+  | "capacity_workflow"
+  | "distribution"
+  | "financing_warranty"
+  | "dealer_access"
+  | "shop_anchor"
+  | "credibility_capital";
+
+export type PartnerCriticality =
+  | "mission_critical"
+  | "strategic"
+  | "core"
+  | "standard";
+
+export type PartnerStatus =
+  | "prospect"
+  | "in_talks"
+  | "committed"
+  | "signed"
+  | "paused"
+  | "dropped";
+

@@ -24,6 +24,9 @@ import type {
   ShopFeeSummary,
   ShopProfile,
   ShopReview,
+  ProofPoint,
+  StrategicPartner,
+  ValuationGoal,
   OutreachDraft,
   PreCallPlan,
   RecommendationLog,
@@ -640,3 +643,87 @@ export async function updateDecline(
   const { error } = await crm().from("declines").update(values).eq("id", id);
   if (error) throw error;
 }
+
+export async function fetchValuationGoals(): Promise<ValuationGoal[]> {
+  const { data, error } = await crm()
+    .from("valuation_goals")
+    .select("*")
+    .order("sort_order", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as ValuationGoal[];
+}
+
+export async function updateValuationGoal(
+  id: string,
+  values: Partial<ValuationGoal>
+): Promise<void> {
+  const { data, error } = await crm()
+    .from("valuation_goals")
+    .update(values)
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchProofPoints(): Promise<ProofPoint[]> {
+  const { data, error } = await crm()
+    .from("proof_points")
+    .select("*")
+    .order("due_date", { ascending: true })
+    .order("sort_order", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as ProofPoint[];
+}
+
+export async function updateProofPoint(
+  id: string,
+  values: Partial<ProofPoint>
+): Promise<void> {
+  const update = { ...values };
+
+  if (values.status !== undefined) {
+    update.status_updated_at = new Date().toISOString();
+
+    if (values.status === "met" && values.achieved_on === undefined) {
+      update.achieved_on = new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  const { data, error } = await crm()
+    .from("proof_points")
+    .update(update)
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchStrategicPartners(): Promise<StrategicPartner[]> {
+  const { data, error } = await crm()
+    .from("strategic_partners")
+    .select("*")
+    .order("name", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as StrategicPartner[];
+}
+
+export async function createStrategicPartner(
+  values: Partial<StrategicPartner>
+): Promise<StrategicPartner> {
+  const { data, error } = await crm()
+    .from("strategic_partners")
+    .insert(values)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as StrategicPartner;
+}
+
+export async function updateStrategicPartner(
+  id: string,
+  values: Partial<StrategicPartner>
+): Promise<void> {
+  const { data, error } = await crm()
+    .from("strategic_partners")
+    .update(values)
+    .eq("id", id);
+  if (error) throw error;
+}
+
