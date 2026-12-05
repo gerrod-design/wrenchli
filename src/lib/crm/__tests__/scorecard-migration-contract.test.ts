@@ -11,7 +11,7 @@ import { resolve } from "node:path";
 // ship gate's role-matrix render proof.
 
 const sql = readFileSync(
-  resolve(__dirname, "../../../../supabase/migrations/20261205200000_crm_valuation_scorecard.sql"),
+  resolve(__dirname, "../../../../supabase/migrations/20261205220000_crm_valuation_scorecard.sql"),
   "utf8",
 );
 
