@@ -143,14 +143,18 @@ CRITICAL RULES:
     // (costEstimate null, price_status "not_in_book") instead of standing
     // unlabeled. Every outcome is logged (fire-and-forget).
     const rateEntry = findRepairRate(diagnosis.primaryDiagnosis ?? "");
+    // Brief 8: figures are gated at the shared layer; a matched entry
+    // whose verdict is not SOUND yields null and takes the not_in_book
+    // branch below, and the outcome is logged as a suppression.
+    const figures = rateEntry ? rateFigures(rateEntry) : null;
     logRateMatch({
       pipeline: "agent-diagnose",
       repairText: diagnosis.primaryDiagnosis ?? "",
       matched: !!rateEntry,
       rateEntryId: rateEntry?.id ?? null,
+      suppressed: !!rateEntry && !figures,
     });
-    if (rateEntry) {
-      const figures = rateFigures(rateEntry);
+    if (rateEntry && figures) {
       diagnosis.costEstimate = {
         min: figures.shopTotal[0],
         max: figures.shopTotal[1],

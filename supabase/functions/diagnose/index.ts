@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { getCorsHeaders, handleCorsOptions } from "../_shared/cors.ts";
-import { findRepairRate, pinDiagnosisCosts } from "../_shared/repair-rates.ts";
+import { findRepairRate, isServableRate, pinDiagnosisCosts } from "../_shared/repair-rates.ts";
 import { logRateMatch } from "../_shared/rate-match-log.ts";
 import { checkRateLimit, getRateLimitIdentifier, getRateLimitHeaders, RATE_LIMITS } from "../_shared/rate-limit.ts";
 import { mergeSecurityHeaders } from "../_shared/security-headers.ts";
@@ -260,6 +260,9 @@ SAFETY HARD BLOCK: Any assessment involving brakes, steering, airbags, or fuel m
         repairText: diagnosis.title ?? "",
         matched: !!rateEntry,
         rateEntryId: rateEntry?.id ?? null,
+        // Brief 8: pinDiagnosisCosts holds a matched non-SOUND entry
+        // exactly like a miss; log that outcome as a suppression.
+        suppressed: !!rateEntry && !isServableRate(rateEntry),
       });
       pinDiagnosisCosts(diagnosis, rateEntry);
 

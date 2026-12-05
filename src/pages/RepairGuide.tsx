@@ -91,19 +91,23 @@ const REPAIRS: Record<string, RepairData> = {
   "catalytic-converter-replacement": {
     slug: "catalytic-converter-replacement",
     title: "Catalytic Converter Replacement",
-    seoTitle: "Catalytic Converter Replacement Cost — $645–$1,675 Estimates",
+    seoTitle: "Catalytic Converter Replacement Cost Guide",
     seoDescription:
-      "How much does catalytic converter replacement cost? Get instant estimates for your specific vehicle and explore financing options.",
+      "How much does catalytic converter replacement cost? What drives the price, why Wrenchli is not publishing a range for this repair yet, and financing options.",
     heroHeading: "Catalytic Converter Replacement",
-    heroSub: "Get an instant cost estimate for your exact vehicle — free.",
-    costLow: 645,
-    costHigh: 1675,
+    heroSub: "What this repair involves, what drives the price, and how to get it priced for your exact vehicle.",
+    // Brief 8 (Dec 2, 2026 ruling): the $645-$1,675 range came from the
+    // price book's catalytic_converter entry, graded SUSPECT. The blanket
+    // suppression rule retires it until the entry is re-graded SOUND.
+    costLow: null,
+    costHigh: null,
     timeEstimate: "2–4 hours at a shop",
     urgency: "high",
     urgencyLabel: "Required for emissions — fix soon",
     description: [
       <>The catalytic converter is a critical emissions component that converts toxic exhaust gases into less harmful emissions. When it fails, your vehicle will fail emissions tests and trigger <Link to="/repairs/check-engine-light" className="text-primary underline hover:text-primary/80">check engine codes</Link> like P0420 or P0430.</>,
       "Replacement costs vary widely depending on your vehicle — some cars use expensive precious metals (platinum, palladium, rhodium) in their converters, driving up parts costs.",
+      "Wrenchli is not publishing a cost range for this repair yet: every range we show has to pass our credibility grading, and this one has not passed yet. We would rather tell you that than hand you a number we cannot stand behind. A shop can price the job for your exact vehicle after a hands-on look.",
     ],
     symptoms: [
       "Check engine light with P0420 or P0430 codes",

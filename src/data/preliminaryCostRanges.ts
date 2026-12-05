@@ -9,6 +9,13 @@
  * shop totals of the book entries in that category. If a category had no
  * book entries, no range would be shown at all (null), rather than an
  * invented figure.
+ *
+ * Brief 8 composite rule: this range aggregates several book entries, so
+ * it may derive ONLY from entries whose figures may be served (verdict
+ * SOUND; rateFigures returns null for any other entry and the entry is
+ * excluded entirely, never blended in). A category with no SOUND entries
+ * shows no range at all (null), the same honest posture as a category
+ * with no book entries.
  */
 
 import { REPAIR_RATES, rateFigures } from "@/lib/priceBook";
@@ -65,14 +72,16 @@ export interface PreliminaryCostRange {
   high: number;
 }
 
-/** Book-derived range for one category; null when the book has no entries for it. */
+/** Book-derived range for one category; null when the book has no SOUND entries for it. */
 function bookRangeForCategory(cat: CostCategory): PreliminaryCostRange | null {
   let low = Infinity;
   let high = -Infinity;
   for (const entry of REPAIR_RATES) {
     const label = entry.label.toLowerCase();
     if (!cat.bookTerms.some((term) => label.includes(term))) continue;
-    const total = rateFigures(entry).shopTotal;
+    const figures = rateFigures(entry);
+    if (!figures) continue; // Brief 8: non-SOUND entries never contribute figures.
+    const total = figures.shopTotal;
     low = Math.min(low, total[0]);
     high = Math.max(high, total[1]);
   }

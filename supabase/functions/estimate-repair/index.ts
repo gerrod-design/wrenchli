@@ -212,14 +212,18 @@ Provide a realistic cost estimate for this repair in the metro area around ZIP c
     // warranty, regional notes) still return so the assessment completes.
     // Every outcome is logged (fire-and-forget).
     const rateEntry = findRepairRate(safeTitle);
+    // Brief 8: figures are gated at the shared layer; a matched entry
+    // whose verdict is not SOUND yields null and takes the not_in_book
+    // branch below, and the outcome is logged as a suppression.
+    const figures = rateEntry ? rateFigures(rateEntry) : null;
     logRateMatch({
       pipeline: "estimate-repair",
       repairText: safeTitle,
       matched: !!rateEntry,
       rateEntryId: rateEntry?.id ?? null,
+      suppressed: !!rateEntry && !figures,
     });
-    if (rateEntry) {
-      const figures = rateFigures(rateEntry);
+    if (rateEntry && figures) {
       (estimate as any).parts_estimate = formatMoneyRange(figures.shopParts);
       (estimate as any).labor_estimate = formatMoneyRange(figures.shopLabor);
       (estimate as any).labor_hours = `${figures.laborHours[0]}–${figures.laborHours[1]} hours`;

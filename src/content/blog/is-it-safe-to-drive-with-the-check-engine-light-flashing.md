@@ -17,7 +17,7 @@ One or more cylinders are not burning their fuel properly. The engine runs rough
 
 ## Why driving on it gets expensive
 
-That unburned fuel burns inside the catalytic converter instead, overheating it. Drive far enough on a misfire and a repair that usually costs a few hundred dollars can take the converter with it. A replacement catalytic converter runs $645 to $1,675 for one unit. Waiting is what turns the first bill into the second one.
+That unburned fuel burns inside the catalytic converter instead, overheating it. Drive far enough on a misfire and a repair that usually costs a few hundred dollars can take the converter with it. A replacement catalytic converter is a far bigger bill. Waiting is what turns the first bill into the second one.
 
 ## The most common causes
 

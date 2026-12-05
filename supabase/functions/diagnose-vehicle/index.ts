@@ -282,14 +282,18 @@ Assess this vehicle issue and return the JSON schema.`.trim();
       // model's invented figures. Every outcome is logged
       // (fire-and-forget) so the miss rate is a counted fact.
       const rateEntry = findRepairRate(cause.name ?? "");
+      // Brief 8: figures are gated at the shared layer; a matched entry
+      // whose verdict is not SOUND yields null and takes the not_in_book
+      // branch below, and the outcome is logged as a suppression.
+      const figures = rateEntry ? rateFigures(rateEntry) : null;
       logRateMatch({
         pipeline: "diagnose-vehicle",
         repairText: cause.name ?? "",
         matched: !!rateEntry,
         rateEntryId: rateEntry?.id ?? null,
+        suppressed: !!rateEntry && !figures,
       });
-      if (rateEntry) {
-        const figures = rateFigures(rateEntry);
+      if (rateEntry && figures) {
         cause.shop_parts_cost_low = figures.shopParts[0];
         cause.shop_parts_cost_high = figures.shopParts[1];
         cause.shop_labor_cost_low = figures.shopLabor[0];

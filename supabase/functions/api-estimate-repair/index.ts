@@ -143,14 +143,18 @@ serve(async (req) => {
     // (fire-and-forget).
     const estimate = toolUse.input;
     const rateEntry = findRepairRate(safeTitle);
+    // Brief 8: figures are gated at the shared layer; a matched entry
+    // whose verdict is not SOUND yields null and takes the not_in_book
+    // branch below, and the outcome is logged as a suppression.
+    const figures = rateEntry ? rateFigures(rateEntry) : null;
     logRateMatch({
       pipeline: "api-estimate-repair",
       repairText: safeTitle,
       matched: !!rateEntry,
       rateEntryId: rateEntry?.id ?? null,
+      suppressed: !!rateEntry && !figures,
     });
-    if (rateEntry) {
-      const figures = rateFigures(rateEntry);
+    if (rateEntry && figures) {
       estimate.parts_estimate = formatMoneyRange(figures.shopParts);
       estimate.labor_estimate = formatMoneyRange(figures.shopLabor);
       estimate.labor_hours = `${figures.laborHours[0]}–${figures.laborHours[1]} hours`;

@@ -153,7 +153,16 @@ export interface PriceBlock {
 }
 
 function buildPriceBlock(entry: RepairRateEntry): PriceBlock {
+  // Brief 8: rateFigures is gated at the shared layer and returns null
+  // for a non-SOUND entry. Every caller of this builder has already
+  // checked isServableRate, so a null here is an internal invariant
+  // violation, never a user-facing state.
   const figures = rateFigures(entry);
+  if (!figures) {
+    throw new Error(
+      `buildPriceBlock called for unservable entry ${entry.id} (verdict ${entry.verdict ?? "missing"})`,
+    );
+  }
   const range = { low: figures.shopTotal[0], high: figures.shopTotal[1] };
   return {
     published: true,

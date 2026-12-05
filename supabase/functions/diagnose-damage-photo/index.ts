@@ -137,14 +137,18 @@ Be specific and helpful. Provide realistic cost estimates in USD. If you cannot 
     if (Array.isArray(diagnosis.repair_options)) {
       for (const option of diagnosis.repair_options) {
         const rateEntry = findRepairRate(option.option ?? "");
+        // Brief 8: figures are gated at the shared layer; a matched
+        // entry whose verdict is not SOUND yields null and takes the
+        // not_in_book branch below, logged as a suppression.
+        const figures = rateEntry ? rateFigures(rateEntry) : null;
         logRateMatch({
           pipeline: "diagnose-damage-photo",
           repairText: option.option ?? "",
           matched: !!rateEntry,
           rateEntryId: rateEntry?.id ?? null,
+          suppressed: !!rateEntry && !figures,
         });
-        if (rateEntry) {
-          const figures = rateFigures(rateEntry);
+        if (rateEntry && figures) {
           option.estimated_cost_low = figures.shopTotal[0];
           option.estimated_cost_high = figures.shopTotal[1];
           option.rate_source = RATE_SOURCE_ID;

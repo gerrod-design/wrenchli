@@ -42,6 +42,20 @@
  * still use the v1 blended derivation described above. Full derivation
  * record: price-book-parts-rederivation-2026-11-14.md (Wrenchli agent
  * operating cadence goal files).
+ *
+ * 2026-12-02 ADDENDUM (Brief 8, price verdict gate enforcement): the
+ * SOUND-only gate is now enforced HERE, at the shared layer, not at call
+ * sites. `rateFigures` returns null for any entry whose verdict is not
+ * SOUND, and `pinDiagnosisCosts` treats a non-SOUND entry exactly like a
+ * matcher miss. A caller may use a non-SOUND entry's label and identity
+ * (for example, to name a likely cause) but can never obtain its figures
+ * from this module. COMPOSITE RULE: a figure derived in part from a
+ * non-SOUND entry serves no figures; aggregations (ranges spanning
+ * several entries) must exclude non-SOUND entries entirely rather than
+ * blend them in. GRADE CHANGES: any edit to an entry's `verdict` field
+ * must append a record to RATE_GRADE_HISTORY in the same change (date,
+ * grader, basis); the grade field is read at call time, so a re-grade
+ * widens or narrows coverage with no other code change.
  * ---------------------------------------------------------------------------
  */
 
@@ -488,6 +502,41 @@ export function isServableRate(entry: RepairRateEntry): boolean {
   return entry.verdict === "SOUND";
 }
 
+/**
+ * Grade-change log for the price book (Brief 8, minimal form): every
+ * change to any entry's `verdict` is recorded here in the same change
+ * that makes it, with the date, who graded it, and the basis. The
+ * enforcement model depends on this field being trustworthy at call
+ * time; a grade flip without a record here is a defect. Seeded with
+ * the original grading of record so the log starts from a known state.
+ */
+export interface RateGradeChange {
+  date: string;
+  /** Entry id, or "ALL" for a whole-book grading pass. */
+  entryId: string;
+  from: RepairVerdict | "UNGRADED";
+  /** The grade assigned; "MIXED" only for a whole-book pass (see basis). */
+  to: RepairVerdict | "MIXED";
+  grader: string;
+  basis: string;
+}
+
+export const RATE_GRADE_HISTORY: RateGradeChange[] = [
+  {
+    date: "2026-11-16",
+    entryId: "ALL",
+    from: "UNGRADED",
+    to: "MIXED",
+    grader: "Price-book credibility grading (Muse, founder-approved standard)",
+    basis:
+      "Initial grading of the full book under the price-data credibility " +
+      "standard (price-book methodology + benchmark record, cadence goal " +
+      "files): SOUND 11, SUSPECT 18, UNSOUND 0, UNRESOLVED 1 (30 entries). " +
+      "This record is the log's seed; per-entry verdicts stand in the " +
+      "table itself. Later changes are recorded per entry.",
+  },
+];
+
 /** Entries whose figures may be served today (verdict SOUND). */
 export function servableRates(): RepairRateEntry[] {
   return REPAIR_RATES.filter(isServableRate);
@@ -507,7 +556,19 @@ export function findRepairRate(text: string): RepairRateEntry | null {
   return null;
 }
 
-export function rateFigures(entry: RepairRateEntry): RateFigures {
+/**
+ * Derived figures for one entry, or null when the entry may not be
+ * served. Brief 8 (2026-12-02): the verdict gate lives here, at the
+ * shared layer. A non-SOUND entry returns null, so no caller can obtain
+ * figures for an entry that has not passed grading; callers fall back
+ * to the honest-unavailable posture (NOT_IN_BOOK_MESSAGE) exactly as
+ * they do for a matcher miss. Callers that need an entry's label or
+ * identity for a non-SOUND match use the entry itself, never figures.
+ */
+export function rateFigures(entry: RepairRateEntry): RateFigures | null {
+  if (!isServableRate(entry)) {
+    return null;
+  }
   if (entry.spanning) {
     // Channel-spanning derivation (methodology Section 3A): parts and
     // labor figures are the cross-channel spans; totals are the corner
@@ -588,19 +649,21 @@ export interface DiagnosisCostFields {
 
 /**
  * Pin a diagnose-style result to the book, or strip its prices honestly.
- * On a match, ALL cost figures are replaced with book figures and the
- * result is stamped with rate_source + price_status "book". On a miss,
- * every cost figure is blanked and the result is stamped
- * price_status "not_in_book" with rate_source null, so renderers show
- * NOT_IN_BOOK_MESSAGE instead of a guessed price. The assessment itself
- * (title, causes, urgency, DIY guidance) is never touched.
+ * On a SOUND match, ALL cost figures are replaced with book figures and
+ * the result is stamped with rate_source + price_status "book". On a
+ * miss, AND on a match whose verdict is not SOUND (Brief 8: a held
+ * entry is treated exactly like a miss), every cost figure is blanked
+ * and the result is stamped price_status "not_in_book" with
+ * rate_source null, so renderers show NOT_IN_BOOK_MESSAGE instead of a
+ * guessed price. The assessment itself (title, causes, urgency, DIY
+ * guidance) is never touched.
  */
 export function pinDiagnosisCosts<T extends DiagnosisCostFields>(
   diagnosis: T,
   entry: RepairRateEntry | null,
 ): T {
-  if (entry) {
-    const figures = rateFigures(entry);
+  if (entry && isServableRate(entry)) {
+    const figures = rateFigures(entry)!;
     diagnosis.shop_parts_cost = formatMoneyRange(figures.shopParts);
     diagnosis.shop_labor_cost = formatMoneyRange(figures.shopLabor);
     diagnosis.shop_cost = formatMoneyRange(figures.shopTotal);

@@ -104,6 +104,9 @@ export async function handleApiDiagnose(req: Request, endpoint: string): Promise
       repairText: symptoms.join(" "),
       matched: !!diagnosis.rate_source,
       rateEntryId: diagnosis.rate_entry_id ?? null,
+      // Brief 8: an entry matched but its figures were held by the
+      // verdict gate (entry id recorded, no rate_source): a suppression.
+      suppressed: !diagnosis.rate_source && !!diagnosis.rate_entry_id,
     });
 
     const response = {

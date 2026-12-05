@@ -7,8 +7,8 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import heroShop from "@/assets/hero-shop.jpg";
 
-const mockCauses = [
-  { name: "Dead Battery", probability: 0.78, costLow: 160, costHigh: 350, difficulty: "easy" },
+const mockCauses: { name: string; probability: number; costLow: number | null; costHigh: number | null; difficulty: string }[] = [
+  { name: "Dead Battery", probability: 0.78, costLow: null, costHigh: null, difficulty: "easy" },
   { name: "Alternator Failure", probability: 0.15, costLow: 445, costHigh: 940, difficulty: "professional_only" },
   { name: "Starter Motor", probability: 0.04, costLow: 395, costHigh: 840, difficulty: "professional_only" },
 ];
@@ -264,7 +264,11 @@ export default function DesignPreview() {
                     </div>
                     <div className="flex justify-between text-xs" style={{ fontFamily: MONO, color: "#6B7280" }}>
                       <span>{Math.round(cause.probability * 100)}% likely</span>
-                      <span>${cause.costLow}–${cause.costHigh}</span>
+                      {cause.costLow !== null && cause.costHigh !== null ? (
+                        <span>${cause.costLow}–${cause.costHigh}</span>
+                      ) : (
+                        <span>Not published yet</span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -457,7 +461,7 @@ export default function DesignPreview() {
                 {[
                   { label: "Vehicle", value: "2019 Honda Civic LX" },
                   { label: "Assessment", value: "Dead Battery (78% likely)" },
-                  { label: "Cost Range", value: "$160 – $350" },
+                  { label: "Cost Range", value: "Not published yet" },
                   { label: "Customer Status", value: "Assessment complete" },
                 ].map((item) => (
                   <div key={item.label} className="rounded-lg p-3" style={{ background: "#F8F8F6", border: "1px solid #E0DDD8" }}>

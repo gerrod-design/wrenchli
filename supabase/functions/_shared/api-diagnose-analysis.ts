@@ -50,8 +50,11 @@ export function analyzeSymptoms(symptoms: string[], vehicle: { year: number; mak
   const result = analyzeSymptomsRaw(symptoms, vehicle);
   const label = BUCKET_RATE_LABELS[result.issue];
   const entry = label ? findRepairRate(label) : null;
-  if (entry) {
-    const figures = rateFigures(entry);
+  // Brief 8: rateFigures returns null when the matched entry's verdict
+  // is not SOUND; a held match takes the same no-price branch as a miss,
+  // while rate_entry_id still records which entry matched.
+  const figures = entry ? rateFigures(entry) : null;
+  if (entry && figures) {
     result.cost_estimate = { min: figures.shopTotal[0], max: figures.shopTotal[1] };
     (result as any).rate_source = RATE_SOURCE_ID;
     (result as any).price_status = PRICE_STATUS_BOOK;
@@ -59,7 +62,9 @@ export function analyzeSymptoms(symptoms: string[], vehicle: { year: number; mak
   } else {
     result.cost_estimate = null;
     (result as any).price_status = PRICE_STATUS_NOT_IN_BOOK;
-    (result as any).rate_entry_id = null;
+    // A held (non-SOUND) match keeps its entry id so the handler can log
+    // the outcome as a suppression, distinct from a true matcher miss.
+    (result as any).rate_entry_id = entry ? entry.id : null;
   }
   return result as any;
 }

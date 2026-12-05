@@ -17,6 +17,14 @@
  *     price_status (pinned → price; miss → honest state, no price).
  *  4. getPreliminaryCostRange — the loading-state range is derived from
  *     the book, not a client-side table.
+ *
+ * Brief 8 extension (2026-12-02): the verdict gate is enforced at the
+ * shared layer. A matcher hit on an entry whose verdict is not SOUND is
+ * a suppression, not a price: it behaves exactly like a miss on every
+ * surface. Cases below that once used the brake-pads entry (SUSPECT) as
+ * the "match" example now assert the suppression, and the served-match
+ * cases use a SOUND entry (alternator). See brief8PriceVerdictGate
+ * tests for the whole-book invariant and the call-site guard.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -91,19 +99,37 @@ describe("pinDiagnosisCosts (main diagnose path)", () => {
     expect(d.title).toBe("Flux capacitor failure");
   });
 
-  it("match: replaces figures with the book figures and stamps rate_source", () => {
-    const d = { ...modelDiagnosis(), title: "Brake Pads Replacement" };
+  it("match (SOUND): replaces figures with the book figures and stamps rate_source", () => {
+    const d = { ...modelDiagnosis(), title: "Alternator Replacement" };
     const entry = findRepairRate(d.title);
     expect(entry).not.toBeNull();
+    expect(entry!.verdict).toBe("SOUND");
 
     pinDiagnosisCosts(d, entry);
-    const figures = rateFigures(entry!);
+    const figures = rateFigures(entry!)!;
 
     expect(d.shop_parts_cost).toBe(formatMoneyRange(figures.shopParts));
     expect(d.shop_labor_cost).toBe(formatMoneyRange(figures.shopLabor));
     expect(d.shop_cost).toBe(formatMoneyRange(figures.shopTotal));
     expect(d.rate_source).toBe(RATE_SOURCE_ID);
     expect(d.price_status).toBe("book");
+  });
+
+  it("match (SUSPECT): held by the verdict gate, stripped exactly like a miss", () => {
+    const d = { ...modelDiagnosis(), title: "Brake Pads Replacement" };
+    const entry = findRepairRate(d.title);
+    expect(entry).not.toBeNull();
+    expect(entry!.verdict).not.toBe("SOUND");
+
+    pinDiagnosisCosts(d, entry);
+
+    expect(d.diy_cost).toBe("");
+    expect(d.shop_parts_cost).toBe("");
+    expect(d.shop_labor_cost).toBe("");
+    expect(d.shop_cost).toBe("");
+    expect(d.rate_source).toBeNull();
+    expect(d.price_status).toBe("not_in_book");
+    expect(d.title).toBe("Brake Pads Replacement");
   });
 });
 
@@ -131,18 +157,19 @@ describe("analyzeSymptoms (public API handler)", () => {
     expect(result.price_status).toBe("not_in_book");
   });
 
-  it("match: brake symptoms are pinned to the book's brake-pads figures", () => {
+  it("match (SUSPECT): brake bucket is held by the verdict gate, no price served", () => {
     const result = analyzeSymptoms(["grinding noise when braking"], vehicle);
     const entry = findRepairRate("Brake Pads Replacement");
     expect(entry).not.toBeNull();
-    const figures = rateFigures(entry!);
+    expect(entry!.verdict).not.toBe("SOUND");
 
-    expect(result.price_status).toBe("book");
-    expect(result.rate_source).toBe(RATE_SOURCE_ID);
-    expect(result.cost_estimate).toEqual({
-      min: figures.shopTotal[0],
-      max: figures.shopTotal[1],
-    });
+    // The bucket matched a book entry, but the entry is not SOUND, so
+    // the public API serves no figure, exactly like a miss, while the
+    // matched entry id is still recorded (a suppression, not a miss).
+    expect(result.price_status).toBe("not_in_book");
+    expect(result.rate_source).toBeUndefined();
+    expect(result.cost_estimate).toBeNull();
+    expect(result.rate_entry_id).toBe(entry!.id);
   });
 });
 
@@ -180,8 +207,9 @@ describe("DiagnosisCard (renderer)", () => {
   });
 
   it("match: renders the pinned book figures", () => {
-    const entry = findRepairRate("Brake Pads Replacement")!;
-    const figures = rateFigures(entry);
+    const entry = findRepairRate("Alternator Replacement")!;
+    expect(entry.verdict).toBe("SOUND");
+    const figures = rateFigures(entry)!;
     const shopCost = formatMoneyRange(figures.shopTotal);
     render(
       <DiagnosisCard
@@ -208,17 +236,37 @@ describe("DiagnosisCard (renderer)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("getPreliminaryCostRange", () => {
-  it("brake symptoms return the range spanned by the book's brake entries", () => {
-    const range = getPreliminaryCostRange("grinding noise when I brake");
-    expect(range).not.toBeNull();
-    expect(range!.category).toBe("Brake repair");
+  it("brake symptoms return null: every brake entry is held by the verdict gate", () => {
+    // All brake book entries are SUSPECT or UNRESOLVED today, so the
+    // composite range has no SOUND figures to derive from and the
+    // loading state shows no range at all (Brief 8 composite rule).
+    expect(getPreliminaryCostRange("grinding noise when I brake")).toBeNull();
+  });
 
-    const brakeTotals = REPAIR_RATES.filter((e) =>
-      e.label.toLowerCase().includes("brake")
-    ).map((e) => rateFigures(e).shopTotal);
-    expect(brakeTotals.length).toBeGreaterThan(0);
-    expect(range!.low).toBe(Math.min(...brakeTotals.map((t) => t[0])));
-    expect(range!.high).toBe(Math.max(...brakeTotals.map((t) => t[1])));
+  it("electrical symptoms return a range derived ONLY from SOUND entries", () => {
+    const range = getPreliminaryCostRange("my dash light flickers and the battery keeps dying");
+    expect(range).not.toBeNull();
+    expect(range!.category).toBe("Electrical");
+
+    const terms = ["alternator", "starter motor", "battery"];
+    const inCategory = REPAIR_RATES.filter((e) =>
+      terms.some((t) => e.label.toLowerCase().includes(t))
+    );
+    const soundTotals = inCategory
+      .filter((e) => e.verdict === "SOUND")
+      .map((e) => rateFigures(e)!.shopTotal);
+    expect(soundTotals.length).toBeGreaterThan(0);
+    expect(range!.low).toBe(Math.min(...soundTotals.map((t) => t[0])));
+    expect(range!.high).toBe(Math.max(...soundTotals.map((t) => t[1])));
+
+    // The exclusion must bite: the held entries' parts start below the
+    // served low end, so the range provably excludes them.
+    const heldLow = Math.min(
+      ...inCategory
+        .filter((e) => e.verdict !== "SOUND")
+        .map((e) => e.shopParts[0])
+    );
+    expect(range!.low).toBeGreaterThan(heldLow);
   });
 
   it("unmatched symptom text returns null (no invented range)", () => {

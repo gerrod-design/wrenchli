@@ -23,6 +23,14 @@ export interface RateMatchEvent {
   matched: boolean;
   /** Book entry id on a match (RepairRateEntry.id); null on a miss. */
   rateEntryId?: string | null;
+  /**
+   * Brief 8: true when an entry matched but its figures were held by
+   * the price verdict gate (verdict not SOUND), so suppression volume
+   * is a counted fact per pipeline. Written only when true, so log
+   * inserts keep working until the companion migration adds the
+   * `suppressed` column (20261205210000_rate_match_log_suppressed.sql).
+   */
+  suppressed?: boolean;
 }
 
 export function logRateMatch(event: RateMatchEvent): void {
@@ -48,7 +56,12 @@ export function logRateMatch(event: RateMatchEvent): void {
         pipeline: event.pipeline,
         repair_text: (event.repairText ?? "").slice(0, 300),
         matched: event.matched,
-        rate_entry_id: event.matched ? (event.rateEntryId ?? null) : null,
+        rate_entry_id:
+          event.matched || event.suppressed
+            ? (event.rateEntryId ?? null)
+            : null,
+        // Brief 8: sent only when true (see RateMatchEvent.suppressed).
+        ...(event.suppressed ? { suppressed: true } : {}),
       }),
     })
       .then((res) => {

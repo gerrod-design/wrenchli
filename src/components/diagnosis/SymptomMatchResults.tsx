@@ -26,7 +26,11 @@ function entryToDiagnosis(entry: SymptomMatch["entry"]): Diagnosis {
   // price book; on a match the card shows book figures stamped with
   // rate_source, on a miss the card renders the honest no-price state.
   const rateEntry = findRepairRate(entry.diagnosis);
-  if (!rateEntry) {
+  // Brief 8: rateFigures returns null for a matched entry whose verdict
+  // is not SOUND. A held match renders exactly like a miss: the honest
+  // no-price state, with the assessment itself unchanged.
+  const figures = rateEntry ? rateFigures(rateEntry) : null;
+  if (!rateEntry || !figures) {
     return {
       title: entry.diagnosis,
       code: "",
@@ -41,7 +45,6 @@ function entryToDiagnosis(entry: SymptomMatch["entry"]): Diagnosis {
       tools_required: getToolsForDiagnosis(undefined, entry.diyFeasibility),
     };
   }
-  const figures = rateFigures(rateEntry);
   return {
     title: entry.diagnosis,
     code: "",
