@@ -155,13 +155,48 @@ export async function createShopProfile(values: Partial<ShopProfile>): Promise<v
   if (error) throw error;
 }
 
+/**
+ * Fetches all pursuits. PostgREST caps an unranged select at 1,000 rows, so
+ * page through the full set to avoid silently truncating older pursuits.
+ */
 export async function fetchPursuits(): Promise<Pursuit[]> {
-  const { data, error } = await crm()
-    .from("pursuits")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as Pursuit[];
+  const pageSize = 1000;
+  const all: Pursuit[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await crm()
+      .from("pursuits")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as Pursuit[];
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+  return all;
+}
+
+/**
+ * Fetches all pursuits for one shop, paging past PostgREST's 1,000-row cap.
+ * The shop record page uses this so one shop's pursuits load regardless of
+ * where they fall in the global newest-first window.
+ */
+export async function fetchPursuitsForShop(shopId: string): Promise<Pursuit[]> {
+  const pageSize = 1000;
+  const all: Pursuit[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await crm()
+      .from("pursuits")
+      .select("*")
+      .eq("shop_id", shopId)
+      .order("created_at", { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as Pursuit[];
+    all.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+  return all;
 }
 
 export async function fetchPursuitSteps(pursuitId: string): Promise<PursuitStep[]> {

@@ -21,7 +21,7 @@ import {
   fetchPeople,
   fetchPersonProfiles,
   fetchPursuitSteps,
-  fetchPursuits,
+  fetchPursuitsForShop,
   fetchReviewSnapshots,
   fetchStepChangeRequests,
   fetchShop,
@@ -117,7 +117,7 @@ export default function CrmShop() {
       const [ppl, profs, purs, tsk, tch, out, dec, fee, snaps] = await Promise.all([
         fetchPeople(id),
         fetchShopProfiles(id),
-        fetchPursuits(),
+        fetchPursuitsForShop(id),
         fetchTasks(),
         fetchTouches(id),
         fetchOutcomes(id),
@@ -126,7 +126,7 @@ export default function CrmShop() {
         fetchReviewSnapshots(id),
       ]);
       setReviewSnapshots(snaps);
-      const mine = purs.filter((p) => p.shop_id === id);
+      const mine = purs;
       setPeople(ppl);
       setShopProfiles(profs);
       setPursuits(mine);
