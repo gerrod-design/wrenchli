@@ -120,7 +120,7 @@ function ShopCard({
  */
 export default function CrmBoard() {
   const access = useCrmAccess();
-  const canWrite = access.role === "operator";
+  const canWrite = access.role === "operator" || access.role === "owner";
   const [shops, setShops] = useState<Shop[]>([]);
   const [shopCount, setShopCount] = useState(0);
   const [pursuits, setPursuits] = useState<Pursuit[]>([]);
