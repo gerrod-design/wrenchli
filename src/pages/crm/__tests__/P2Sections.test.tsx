@@ -67,9 +67,9 @@ vi.mock("@/lib/crm/api", () => ({
   fetchAllTouches: vi.fn(async () => []),
   fetchCallListEntries: vi.fn(async () => []),
   fetchDeclines: vi.fn(async () => []),
+  fetchAllShops: vi.fn(async () => [shop]),
   fetchPursuits: vi.fn(async () => [pursuit]),
   fetchQueueCompletions: vi.fn(async () => []),
-  fetchShops: vi.fn(async () => [shop]),
   fetchTasks: vi.fn(async () => [task]),
 }));
 

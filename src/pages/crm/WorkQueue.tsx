@@ -9,7 +9,7 @@ import {
   fetchDeclines,
   fetchPursuits,
   fetchQueueCompletions,
-  fetchShops,
+  fetchAllShops,
   fetchTasks,
 } from "@/lib/crm/api";
 import { buildBrief, buildEvidence, mondayOf } from "@/lib/crm/prospects";
@@ -141,7 +141,7 @@ export default function WorkQueue() {
       const today = now.toISOString().slice(0, 10);
       const [shops, pursuits, tasks, declines, snapshots, touches, callList, completions] =
         await Promise.all([
-          fetchShops(),
+          fetchAllShops(),
           fetchPursuits(),
           fetchTasks(),
           fetchDeclines(),
