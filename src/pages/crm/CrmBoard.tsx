@@ -742,9 +742,12 @@ export default function CrmBoard() {
                 <Loader2 className="h-4 w-4 animate-spin" /> Working…
               </p>
             )}
-            {bulkMsg && <p className="text-sm">{bulkMsg}</p>}
           </CardContent>
         </Card>
+      )}
+
+      {canWrite && bulkMsg && (
+        <p className="text-sm" role="status">{bulkMsg}</p>
       )}
 
       {showForm && canWrite && (
