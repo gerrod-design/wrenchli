@@ -186,6 +186,8 @@ export interface Decline {
   category: string | null;
   reason: string;
   declined_on: string;
+  revisit_after: string | null;
+  revisit_resolved_at: string | null;
   created_at: string;
 }
 
@@ -299,4 +301,42 @@ export interface OutreachDraft {
   body: string;
   created_at: string;
   updated_at: string;
+}
+
+/** The facts an operator may show on a board card, in canonical display order. */
+export type BoardCardField = "step" | "capacity" | "staleness" | "rating" | "last_touch" | "next_step" | "reviewed";
+
+/** The per-user board card field choice. */
+export interface BoardPreferences {
+  user_id: string;
+  fields: BoardCardField[];
+  created_at: string;
+  updated_at: string;
+}
+
+/** A shop placed on one week's call list (cycle_week is the Monday, YYYY-MM-DD). */
+export interface CallListEntry {
+  id: string;
+  shop_id: string;
+  pursuit_id: string | null;
+  cycle_week: string;
+  created_at: string;
+}
+
+/** One work-queue item marked done by one user on one day. */
+export interface QueueCompletion {
+  id: string;
+  user_id: string;
+  item_key: string;
+  completed_on: string;
+  created_at: string;
+}
+
+/** The operator's reviewed mark for a shop. */
+export interface ShopReview {
+  id: string;
+  shop_id: string;
+  user_id: string;
+  reviewed_at: string;
+  created_at: string;
 }

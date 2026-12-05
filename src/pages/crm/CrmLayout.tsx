@@ -11,6 +11,7 @@ import PulseVoice from "./PulseVoice";
 const NAV = [
   { to: "/crm", label: "Prospecting board", end: true },
   { to: "/crm/pipeline", label: "Pipeline", end: false },
+  { to: "/crm/queue", label: "Work queue", end: false },
   { to: "/crm/owed", label: "Owed list", end: false },
   { to: "/crm/brief", label: "Engagement brief", end: false },
 ];
@@ -35,6 +36,7 @@ export function usePulseDataLoading(loading: boolean) {
 function crmRouteTitle(pathname: string): string {
   if (pathname === "/crm") return "Pulse — Board";
   if (pathname.startsWith("/crm/pipeline")) return "Pulse — Pipeline";
+  if (pathname.startsWith("/crm/queue")) return "Pulse — Queue";
   if (pathname.startsWith("/crm/owed")) return "Pulse — Owed list";
   if (pathname.startsWith("/crm/brief")) return "Pulse — Brief";
   if (pathname.startsWith("/crm/shops/")) return "Pulse — Shop";

@@ -61,6 +61,7 @@ import CrmLogin from "./pages/crm/CrmLogin";
 import CrmBoard from "./pages/crm/CrmBoard";
 import CrmPipeline from "./pages/crm/CrmPipeline";
 import CrmOwed from "./pages/crm/CrmOwed";
+import WorkQueue from "./pages/crm/WorkQueue";
 import CrmShop from "./pages/crm/CrmShop";
 import EngagementBrief from "./pages/crm/EngagementBrief";
 import Privacy from "./pages/Privacy";
@@ -128,6 +129,7 @@ function AnimatedRoutes() {
         >
           <Route index element={<CrmBoard />} />
           <Route path="pipeline" element={<CrmPipeline />} />
+          <Route path="queue" element={<WorkQueue />} />
           <Route path="owed" element={<CrmOwed />} />
           <Route path="brief" element={<EngagementBrief />} />
           <Route path="shops/:id" element={<CrmShop />} />

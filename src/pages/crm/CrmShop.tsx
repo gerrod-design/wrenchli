@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Check, Loader2, Plus } from "lucide-react";
 import {
@@ -29,6 +29,7 @@ import {
   fetchTasks,
   fetchTouches,
   updateCriterion,
+  updateDecline,
   updateShop,
   updateTask,
 } from "@/lib/crm/api";
@@ -59,6 +60,9 @@ import { FreshnessBadge, StepChip } from "./CrmBoard";
 import { PreCallPlanSection } from "./PreCallPlanSection";
 import { OutreachDraftSection } from "./OutreachDraftSection";
 import { TimelineSection } from "./TimelineSection";
+import { CallLog } from "./CallLog";
+import { cadenceLabel, suggestedNextStepDate } from "@/lib/crm/cadence";
+import { revisitState } from "@/lib/crm/revisits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -202,6 +206,18 @@ export default function CrmShop() {
           {shop.phone ? ` · ${shop.phone}` : ""}
           {shop.email ? ` · ${shop.email}` : ""}
         </p>
+        {shop.phone && (
+          <div className="mt-3">
+            <CallLog
+              shopId={shop.id}
+              phone={shop.phone}
+              label="the shop"
+              canWrite={canWrite}
+              onSaved={load}
+              setError={setError}
+            />
+          </div>
+        )}
         <div className="flex gap-2 mt-2 flex-wrap">
           <Badge variant="secondary">{kindLabel(shop.kind)}</Badge>
           {shop.segment && segmentLabel(shop.segment) !== kindLabel(shop.kind) && (
@@ -425,6 +441,17 @@ function PeopleSection({
           <p className="text-sm text-muted-foreground">
             {[person.email, person.phone].filter(Boolean).join(" · ") || "No contact details recorded"}
           </p>
+          {person.phone && (
+            <CallLog
+              shopId={shop.id}
+              personId={person.id}
+              phone={person.phone}
+              label={person.full_name}
+              canWrite={canWrite}
+              onSaved={onSaved}
+              setError={setError}
+            />
+          )}
           {person.notes && <p className="text-sm whitespace-pre-wrap">{person.notes}</p>}
           {(profiles[person.id] ?? []).map((prof) => (
             <p key={prof.id} className="text-sm">
@@ -725,6 +752,17 @@ function PursuitSection({
   const [critForm, setCritForm] = useState({ measure: "", target: "", review_point: "" });
   const [taskForm, setTaskForm] = useState({ description: "", owner_label: "", due_date: "" });
   const [scores, setScores] = useState<Record<string, string>>({});
+  const cadenceSuggestion = suggestedNextStepDate(pursuit, steps, tasks);
+  const previousCadenceSuggestion = useRef("");
+
+  useEffect(() => {
+    setTaskForm((f) =>
+      f.due_date === "" || f.due_date === previousCadenceSuggestion.current
+        ? { ...f, due_date: cadenceSuggestion }
+        : f,
+    );
+    previousCadenceSuggestion.current = cadenceSuggestion;
+  }, [cadenceSuggestion]);
 
   useEffect(() => {
     setStepForm((f) => ({ ...f, step: nextStep }));
@@ -1000,6 +1038,9 @@ function PursuitSection({
               onChange={(e) => setTaskForm({ ...taskForm, owner_label: e.target.value })} />
             <Input type="date" value={taskForm.due_date}
               onChange={(e) => setTaskForm({ ...taskForm, due_date: e.target.value })} />
+            <p className="text-xs text-muted-foreground sm:col-span-4">
+              Cadence for {pursuit.current_step}: {cadenceLabel(pursuit.current_step)}. Suggested: {cadenceSuggestion} (edit before saving to confirm).
+            </p>
             <div className="sm:col-span-4">
               <Button type="submit" size="sm" variant="outline">
                 <Plus className="h-4 w-4 mr-1" /> Add next step
@@ -1156,7 +1197,8 @@ function DeclinesSection({
   onSaved,
   setError,
 }: SectionProps & { declines: Decline[] }) {
-  const [form, setForm] = useState({ category: "", reason: "" });
+  const [form, setForm] = useState({ category: "", reason: "", revisit_after: "" });
+  const today = new Date().toISOString().slice(0, 10);
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -1164,11 +1206,20 @@ function DeclinesSection({
         shop_id: shop.id,
         category: form.category || null,
         reason: form.reason.trim(),
+        revisit_after: form.revisit_after || null,
       });
-      setForm({ category: "", reason: "" });
+      setForm({ category: "", reason: "", revisit_after: "" });
       await onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to record the decline.");
+    }
+  };
+  const resolveRevisit = async (d: Decline) => {
+    try {
+      await updateDecline(d.id, { revisit_resolved_at: new Date().toISOString() });
+      await onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to resolve the revisit.");
     }
   };
   return (
@@ -1176,20 +1227,39 @@ function DeclinesSection({
       {declines.length === 0 && (
         <p className="text-sm text-muted-foreground">No declines recorded. Every no gets a reason in plain words.</p>
       )}
-      {declines.map((d) => (
-        <p key={d.id} className="text-sm">
-          {d.category && <Badge variant="outline" className="mr-2">{d.category}</Badge>}
-          {d.reason}
-          <span className="text-muted-foreground"> · {d.declined_on}</span>
-        </p>
-      ))}
+      {declines.map((d) => {
+        const state = revisitState(d, today);
+        return (
+          <div key={d.id} className="flex items-center gap-2 flex-wrap text-sm">
+            <p>
+              {d.category && <Badge variant="outline" className="mr-2">{d.category}</Badge>}
+              {d.reason}
+              <span className="text-muted-foreground"> · {d.declined_on}</span>
+              {d.revisit_after && (
+                <span className="text-muted-foreground"> · Revisit after {d.revisit_after}</span>
+              )}
+              {state === "resolved" && (
+                <span className="text-muted-foreground"> · Revisit resolved</span>
+              )}
+            </p>
+            {state === "due" && <Badge variant="destructive">Revisit due</Badge>}
+            {canWrite && d.revisit_after && state !== "resolved" && (
+              <Button type="button" size="sm" variant="outline" onClick={() => resolveRevisit(d)}>
+                Resolve revisit
+              </Button>
+            )}
+          </div>
+        );
+      })}
       {canWrite && (
-        <form onSubmit={add} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <form onSubmit={add} className="grid grid-cols-1 sm:grid-cols-4 gap-2">
           <Input placeholder="Category (optional)" value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })} />
           <Input className="sm:col-span-2" placeholder="Reason, in plain words" required value={form.reason}
             onChange={(e) => setForm({ ...form, reason: e.target.value })} />
-          <div className="sm:col-span-3">
+          <Input type="date" aria-label="Revisit after date (optional)" value={form.revisit_after}
+            onChange={(e) => setForm({ ...form, revisit_after: e.target.value })} />
+          <div className="sm:col-span-4">
             <Button type="submit" size="sm" variant="outline">
               <Plus className="h-4 w-4 mr-1" /> Record decline
             </Button>

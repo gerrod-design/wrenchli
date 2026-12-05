@@ -27,7 +27,8 @@ import {
   type EngagementBrief as Brief,
 } from "@/lib/crm/prospects";
 import { kindLabel } from "@/lib/crm/labels";
-import type { PreCallPlan, RecommendationLog } from "@/lib/crm/types";
+import { dueRevisits } from "@/lib/crm/revisits";
+import type { Decline, PreCallPlan, RecommendationLog } from "@/lib/crm/types";
 import { Button } from "@/components/ui/button";
 import { usePulseDataLoading } from "./CrmLayout";
 
@@ -118,6 +119,7 @@ export default function EngagementBrief() {
   const [log, setLog] = useState<RecommendationLog[]>([]);
   const [plans, setPlans] = useState<PreCallPlan[]>([]);
   const [loggedThisWeek, setLoggedThisWeek] = useState(0);
+  const [revisitDue, setRevisitDue] = useState<Array<{ decline: Decline; shopName: string }>>([]);
   const [audited, setAudited] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -159,6 +161,15 @@ export default function EngagementBrief() {
 
         const now = new Date();
         const built = buildBrief(buildEvidence(shops, pursuits, tasks, declines, snapshots, touches), now);
+        const due = dueRevisits(declines, now.toISOString().slice(0, 10));
+        if (!cancelled) {
+          setRevisitDue(
+            due.map((decline) => ({
+              decline,
+              shopName: shops.find((s) => s.id === decline.shop_id)?.name ?? "Unknown shop",
+            })),
+          );
+        }
 
         // Record this week's recommendations if they are not logged yet.
         const already = new Set(
@@ -327,6 +338,31 @@ export default function EngagementBrief() {
             </section>
           )}
         </>
+      )}
+
+      {revisitDue.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-heading text-lg font-medium">Decline revisits due</h2>
+          <p className="text-sm text-muted-foreground">
+            Timing declines whose revisit date has arrived. This list is separate from the
+            shops held out of this week's queue.
+          </p>
+          <Card>
+            <CardContent className="pt-4 space-y-2">
+              {revisitDue.map(({ decline, shopName }) => (
+                <p key={decline.id} className="text-sm">
+                  <Link to={`/crm/shops/${decline.shop_id}`} className="font-medium hover:underline">
+                    {shopName}
+                  </Link>
+                  : {decline.reason}
+                  <span className="text-muted-foreground">
+                    {" "}· declined {decline.declined_on} · revisit after {decline.revisit_after}
+                  </span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+        </section>
       )}
 
       <section className="space-y-3">

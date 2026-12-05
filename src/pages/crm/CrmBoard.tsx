@@ -2,20 +2,34 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, Plus } from "lucide-react";
 import {
+  addCallListEntry,
   createPursuit,
   createSavedView,
   createShop,
   deleteSavedView,
+  fetchAllReviewSnapshots,
   fetchAllShops,
   fetchAllTouches,
+  fetchBoardPreferences,
   fetchPursuits,
   fetchSavedViews,
   fetchShopCount,
+  fetchShopReviews,
   fetchTasks,
+  markShopReviewed,
+  saveBoardPreferences,
+  updateTask,
 } from "@/lib/crm/api";
+import { supabase } from "@/integrations/supabase/client";
 import PulseCheck from "./PulseCheck";
 import { StalenessBadge } from "./StalenessBadge";
-import { lastTouchAtByShop } from "@/lib/crm/staleness";
+import { lastTouchAtByShop, nextDatedStep } from "@/lib/crm/staleness";
+import {
+  BOARD_CARD_FIELDS,
+  DEFAULT_CARD_FIELDS,
+  sanitizeCardFields,
+} from "@/lib/crm/boardFields";
+import { mondayOf } from "@/lib/crm/prospects";
 import { capacityFreshness } from "@/lib/crm/fees";
 import {
   EMPTY_BOARD_FILTERS,
@@ -29,7 +43,15 @@ import {
   type BoardFilters,
   type BoardSort,
 } from "@/lib/crm/labels";
-import type { CrmTask, Pursuit, SavedView, Shop, Touch } from "@/lib/crm/types";
+import type {
+  BoardCardField,
+  CrmTask,
+  Pursuit,
+  SavedView,
+  Shop,
+  ShopReviewSnapshot,
+  Touch,
+} from "@/lib/crm/types";
 import { useCrmAccess } from "./CrmGuard";
 import { usePulseDataLoading } from "./CrmLayout";
 import { Badge } from "@/components/ui/badge";
@@ -57,20 +79,52 @@ export function StepChip({ step }: { step: string }) {
   );
 }
 
+function daysAgoLabel(iso: string): string {
+  const days = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000),
+  );
+  return days === 0 ? "today" : days === 1 ? "1d ago" : `${days}d ago`;
+}
+
 function ShopCard({
   shop,
   pursuit,
   tasks,
   lastTouchAt,
+  fields,
+  snapshot,
+  reviewedAt,
+  canWrite,
+  selected,
+  onToggleSelect,
 }: {
   shop: Shop;
   pursuit?: Pursuit;
   tasks: CrmTask[];
   lastTouchAt: string | null;
+  fields: BoardCardField[];
+  snapshot: ShopReviewSnapshot | null;
+  reviewedAt: string | null;
+  canWrite: boolean;
+  selected: boolean;
+  onToggleSelect: (shopId: string) => void;
 }) {
+  const next = pursuit ? nextDatedStep(pursuit, tasks) : null;
   return (
     <Card className="hover:shadow transition-shadow">
       <CardContent className="pt-4 space-y-2">
+        {canWrite && (
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={() => onToggleSelect(shop.id)}
+              aria-label={`Select ${shop.name} for bulk actions`}
+            />
+            Select for bulk actions
+          </label>
+        )}
         {shop.google_photo_reference && /^https?:\/\//i.test(shop.google_photo_reference) && (
           <img
             src={shop.google_photo_reference}
@@ -100,13 +154,44 @@ function ShopCard({
           {[shop.city, shop.state, shop.zip].filter(Boolean).join(", ") || "Location not recorded"}
           {shop.phone ? ` · ${shop.phone}` : ""}
         </p>
-        <div className="flex items-center gap-2 flex-wrap">
-          {pursuit ? <StepChip step={pursuit.current_step} /> : <Badge variant="destructive">No pursuit</Badge>}
-          <FreshnessBadge confirmedAt={shop.capacity_confirmed_at} />
-          {pursuit && (
-            <StalenessBadge pursuit={pursuit} tasks={tasks} lastTouchAt={lastTouchAt} />
-          )}
-        </div>
+        {/* Card facts render in the canonical boardFields order, so every
+            card has the same anatomy whatever the operator picked. */}
+        {(fields.includes("step") || fields.includes("capacity") || fields.includes("staleness")) && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {fields.includes("step") &&
+              (pursuit ? <StepChip step={pursuit.current_step} /> : <Badge variant="destructive">No pursuit</Badge>)}
+            {fields.includes("capacity") && (
+              <FreshnessBadge confirmedAt={shop.capacity_confirmed_at} />
+            )}
+            {fields.includes("staleness") && pursuit && (
+              <StalenessBadge pursuit={pursuit} tasks={tasks} lastTouchAt={lastTouchAt} />
+            )}
+          </div>
+        )}
+        {fields.includes("rating") && (
+          <p className="text-sm text-muted-foreground">
+            {snapshot
+              ? `Rating ${snapshot.rating != null ? Number(snapshot.rating).toFixed(1) : "—"} from ${snapshot.review_count ?? "—"} reviews · snapshot ${snapshot.captured_at}`
+              : "No review snapshot yet"}
+          </p>
+        )}
+        {fields.includes("last_touch") && (
+          <p className="text-sm text-muted-foreground">
+            {lastTouchAt ? `Last touch ${daysAgoLabel(lastTouchAt)}` : "No touch yet"}
+          </p>
+        )}
+        {fields.includes("next_step") && pursuit && (
+          <p className="text-sm text-muted-foreground">
+            {next ? `Next: ${next.description} · due ${next.due_date}` : "No dated next step"}
+          </p>
+        )}
+        {fields.includes("reviewed") && (
+          <p className="text-sm text-muted-foreground">
+            {reviewedAt
+              ? `Reviewed ${new Date(reviewedAt).toLocaleDateString()}`
+              : "Not reviewed yet"}
+          </p>
+        )}
       </CardContent>
     </Card>
   );
@@ -138,6 +223,15 @@ export default function CrmBoard() {
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [viewName, setViewName] = useState("");
   const [savingView, setSavingView] = useState(false);
+  // P2-2/P2-3 (Dec 5, 2026): per-user card fields, review snapshots for the
+  // rating field, the current user's review marks, and the bulk selection.
+  const [cardFields, setCardFields] = useState<BoardCardField[]>(DEFAULT_CARD_FIELDS);
+  const [snapshots, setSnapshots] = useState<ShopReviewSnapshot[]>([]);
+  const [myReviews, setMyReviews] = useState<Map<string, string>>(new Map());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkDate, setBulkDate] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMsg, setBulkMsg] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -165,6 +259,28 @@ export default function CrmBoard() {
     fetchSavedViews()
       .then(setViews)
       .catch(() => setViews([]));
+    // P2 card facts are the same kind of enhancement: a failure degrades
+    // the rating/reviewed facts, never the board.
+    void (async () => {
+      try {
+        const [snaps, reviews, prefs, userRes] = await Promise.all([
+          fetchAllReviewSnapshots(),
+          fetchShopReviews(),
+          fetchBoardPreferences(),
+          supabase.auth.getUser(),
+        ]);
+        setSnapshots(snaps);
+        const uid = userRes.data.user?.id;
+        const mine = new Map<string, string>();
+        for (const r of reviews) {
+          if (uid && r.user_id === uid) mine.set(r.shop_id, r.reviewed_at);
+        }
+        setMyReviews(mine);
+        if (prefs) setCardFields(sanitizeCardFields(prefs.fields));
+      } catch {
+        // Card facts degrade; the board stays usable.
+      }
+    })();
   }, []);
 
   const updateFilters = (f: BoardFilters) => {
@@ -219,6 +335,112 @@ export default function CrmBoard() {
   }, [pursuits]);
 
   const lastTouchByShop = useMemo(() => lastTouchAtByShop(touches), [touches]);
+
+  const latestSnapshotByShop = useMemo(() => {
+    const map = new Map<string, ShopReviewSnapshot>();
+    for (const s of snapshots) {
+      if (!map.has(s.shop_id)) map.set(s.shop_id, s);
+    }
+    return map;
+  }, [snapshots]);
+
+  const toggleSelect = (shopId: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(shopId)) next.delete(shopId);
+      else next.add(shopId);
+      return next;
+    });
+  };
+
+  const toggleCardField = async (field: BoardCardField, on: boolean) => {
+    const next = sanitizeCardFields(
+      on ? [...cardFields, field] : cardFields.filter((f) => f !== field),
+    );
+    setCardFields(next);
+    try {
+      await saveBoardPreferences(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to save card fields.");
+    }
+  };
+
+  // Bulk actions are internal organization only: they date tasks, build the
+  // call list, and mark reviews. They never contact a shop.
+  const bulkSetNextStepDate = async () => {
+    if (!bulkDate) return;
+    setBulkBusy(true);
+    try {
+      let dated = 0;
+      let skipped = 0;
+      for (const shopId of selected) {
+        const pursuit = stepByShop.get(shopId);
+        const target = pursuit
+          ? tasks
+              .filter(
+                (t) =>
+                  t.pursuit_id === pursuit.id && t.status === "open" && !t.due_date,
+              )
+              .sort((a, b) => a.created_at.localeCompare(b.created_at))[0]
+          : undefined;
+        if (!target) {
+          skipped += 1;
+          continue;
+        }
+        await updateTask(target.id, { due_date: bulkDate });
+        dated += 1;
+      }
+      setBulkMsg(
+        `Dated the next step for ${dated} ${dated === 1 ? "shop" : "shops"}; ${skipped} skipped (no open pursuit or no undated step).`,
+      );
+      setSelected(new Set());
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Bulk action failed.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const bulkAddToCallList = async () => {
+    setBulkBusy(true);
+    try {
+      const week = mondayOf(new Date());
+      for (const shopId of selected) {
+        await addCallListEntry({
+          shop_id: shopId,
+          pursuit_id: stepByShop.get(shopId)?.id ?? null,
+          cycle_week: week,
+        });
+      }
+      setBulkMsg(
+        `Added ${selected.size} ${selected.size === 1 ? "shop" : "shops"} to this week's call list.`,
+      );
+      setSelected(new Set());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Bulk action failed.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const bulkMarkReviewed = async () => {
+    setBulkBusy(true);
+    try {
+      for (const shopId of selected) {
+        await markShopReviewed(shopId);
+      }
+      setBulkMsg(
+        `Marked ${selected.size} ${selected.size === 1 ? "shop" : "shops"} reviewed.`,
+      );
+      setSelected(new Set());
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Bulk action failed.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   const filterOptions = useMemo(
     () => ({
@@ -461,6 +683,70 @@ export default function CrmBoard() {
         )}
       </div>
 
+      {canWrite && (
+        <Card>
+          <CardContent className="pt-4 space-y-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-sm font-medium">Card fields</span>
+              {BOARD_CARD_FIELDS.map((f) => (
+                <label key={f.key} className="flex items-center gap-1.5 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={cardFields.includes(f.key)}
+                    onChange={(e) => toggleCardField(f.key, e.target.checked)}
+                  />
+                  {f.label}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Pick the facts each card shows. Your picks are saved to your account and apply
+              on every device.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {canWrite && selected.size > 0 && (
+        <Card>
+          <CardContent className="pt-4 space-y-3">
+            <p className="text-sm font-medium">
+              {selected.size} {selected.size === 1 ? "shop" : "shops"} selected. Bulk
+              actions organize work inside Pulse only; nothing is sent to any shop.
+            </p>
+            <div className="flex items-end gap-2 flex-wrap">
+              <div className="space-y-1">
+                <Label htmlFor="bulk-date">Next step date</Label>
+                <Input
+                  id="bulk-date"
+                  type="date"
+                  value={bulkDate}
+                  onChange={(e) => setBulkDate(e.target.value)}
+                />
+              </div>
+              <Button size="sm" variant="outline" disabled={bulkBusy || !bulkDate} onClick={bulkSetNextStepDate}>
+                Set next step date
+              </Button>
+              <Button size="sm" variant="outline" disabled={bulkBusy} onClick={bulkAddToCallList}>
+                Add to this week&apos;s call list
+              </Button>
+              <Button size="sm" variant="outline" disabled={bulkBusy} onClick={bulkMarkReviewed}>
+                Mark reviewed
+              </Button>
+              <Button size="sm" variant="ghost" disabled={bulkBusy} onClick={() => setSelected(new Set())}>
+                Clear selection
+              </Button>
+            </div>
+            {bulkBusy && (
+              <p className="text-sm text-muted-foreground flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" /> Working…
+              </p>
+            )}
+            {bulkMsg && <p className="text-sm">{bulkMsg}</p>}
+          </CardContent>
+        </Card>
+      )}
+
       {showForm && canWrite && (
         <Card>
           <CardHeader>
@@ -532,6 +818,12 @@ export default function CrmBoard() {
                     pursuit={stepByShop.get(shop.id)}
                     tasks={stepByShop.get(shop.id) ? tasks.filter((t) => t.pursuit_id === stepByShop.get(shop.id)?.id) : []}
                     lastTouchAt={lastTouchByShop.get(shop.id) ?? null}
+                    fields={cardFields}
+                    snapshot={latestSnapshotByShop.get(shop.id) ?? null}
+                    reviewedAt={myReviews.get(shop.id) ?? null}
+                    canWrite={canWrite}
+                    selected={selected.has(shop.id)}
+                    onToggleSelect={toggleSelect}
                   />
                 ))}
               </div>
@@ -550,6 +842,12 @@ export default function CrmBoard() {
                     pursuit={stepByShop.get(shop.id)}
                     tasks={stepByShop.get(shop.id) ? tasks.filter((t) => t.pursuit_id === stepByShop.get(shop.id)?.id) : []}
                     lastTouchAt={lastTouchByShop.get(shop.id) ?? null}
+                    fields={cardFields}
+                    snapshot={latestSnapshotByShop.get(shop.id) ?? null}
+                    reviewedAt={myReviews.get(shop.id) ?? null}
+                    canWrite={canWrite}
+                    selected={selected.has(shop.id)}
+                    onToggleSelect={toggleSelect}
                   />
                 ))}
               </div>

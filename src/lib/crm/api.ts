@@ -5,6 +5,9 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import type {
+  BoardCardField,
+  BoardPreferences,
+  CallListEntry,
   CrmAccessRole,
   CrmTask,
   Decline,
@@ -14,11 +17,13 @@ import type {
   PersonProfile,
   Pursuit,
   PursuitStep,
+  QueueCompletion,
   Shop,
   SavedView,
   SavedViewFilters,
   ShopFeeSummary,
   ShopProfile,
+  ShopReview,
   OutreachDraft,
   PreCallPlan,
   RecommendationLog,
@@ -491,5 +496,112 @@ export async function deleteOutreachDraft(id: string): Promise<void> {
     .from("outreach_drafts")
     .delete()
     .eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchBoardPreferences(): Promise<BoardPreferences | null> {
+  const { data, error } = await crm()
+    .from("board_preferences")
+    .select("*")
+    .maybeSingle();
+  if (error) throw error;
+  return (data as BoardPreferences | null) ?? null;
+}
+
+export async function saveBoardPreferences(
+  fields: BoardCardField[]
+): Promise<BoardPreferences> {
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+  if (!userId) throw new Error("Not signed in.");
+
+  const { data, error } = await crm()
+    .from("board_preferences")
+    .upsert({ user_id: userId, fields }, { onConflict: "user_id" })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as BoardPreferences;
+}
+
+export async function fetchCallListEntries(
+  cycleWeek: string
+): Promise<CallListEntry[]> {
+  const { data, error } = await crm()
+    .from("call_list_entries")
+    .select("*")
+    .eq("cycle_week", cycleWeek)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as CallListEntry[];
+}
+
+export async function addCallListEntry(values: {
+  shop_id: string;
+  pursuit_id: string | null;
+  cycle_week: string;
+}): Promise<void> {
+  const { error } = await crm().from("call_list_entries").insert(values);
+  if (error) {
+    // A shop belongs on a given week's list once; a repeat is not an error.
+    if ((error as { code?: string }).code === "23505") return;
+    throw error;
+  }
+}
+
+export async function fetchQueueCompletions(
+  completedOn: string
+): Promise<QueueCompletion[]> {
+  const { data, error } = await crm()
+    .from("queue_completions")
+    .select("*")
+    .eq("completed_on", completedOn);
+  if (error) throw error;
+  return (data ?? []) as QueueCompletion[];
+}
+
+export async function completeQueueItem(itemKey: string): Promise<void> {
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+  if (!userId) throw new Error("Not signed in.");
+
+  const { error } = await crm()
+    .from("queue_completions")
+    .insert({ user_id: userId, item_key: itemKey });
+  if (error) {
+    // A queue item is complete once per user per day; a repeat is a no-op.
+    if ((error as { code?: string }).code === "23505") return;
+    throw error;
+  }
+}
+
+export async function fetchShopReviews(): Promise<ShopReview[]> {
+  const { data, error } = await crm()
+    .from("shop_reviews")
+    .select("*")
+    .order("reviewed_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as ShopReview[];
+}
+
+export async function markShopReviewed(shopId: string): Promise<void> {
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+  if (!userId) throw new Error("Not signed in.");
+
+  const { error } = await crm()
+    .from("shop_reviews")
+    .upsert(
+      { shop_id: shopId, user_id: userId, reviewed_at: new Date().toISOString() },
+      { onConflict: "shop_id,user_id" }
+    );
+  if (error) throw error;
+}
+
+export async function updateDecline(
+  id: string,
+  values: Partial<Decline>
+): Promise<void> {
+  const { error } = await crm().from("declines").update(values).eq("id", id);
   if (error) throw error;
 }
