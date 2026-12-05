@@ -252,3 +252,51 @@ export interface RecommendationLog {
   outcome_at: string | null;
   created_at: string;
 }
+
+/** The board's filter state as stored in a saved view's jsonb. */
+export interface SavedViewFilters {
+  category: string;
+  city: string;
+  county: string;
+  brand: string;
+  search: string;
+}
+
+/** A per-user saved view of the pursuit board. */
+export interface SavedView {
+  id: string;
+  user_id: string;
+  name: string;
+  filters: SavedViewFilters;
+  sort: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** The recommended next move and supporting reasoning for a pursuit call. */
+export interface PreCallPlan {
+  id: string;
+  pursuit_id: string;
+  shop_id: string;
+  recommended_step: LifecycleStep | null;
+  rationale: string | null;
+  cheapest_next_observation: string | null;
+  what_would_change: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** The kind of outreach captured in a draft. */
+export type OutreachKind = "email" | "call_script";
+
+/** A drafted email or call script for a shop. */
+export interface OutreachDraft {
+  id: string;
+  shop_id: string;
+  pursuit_id: string | null;
+  kind: OutreachKind;
+  subject: string | null;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}

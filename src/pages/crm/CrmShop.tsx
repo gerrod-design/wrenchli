@@ -14,7 +14,6 @@ import {
   createPursuit,
   createShopProfile,
   createTask,
-  createTouch,
   fetchCriteria,
   fetchDeclines,
   fetchFeeSummary,
@@ -57,6 +56,9 @@ import {
 import { useCrmAccess } from "./CrmGuard";
 import { usePulseDataLoading } from "./CrmLayout";
 import { FreshnessBadge, StepChip } from "./CrmBoard";
+import { PreCallPlanSection } from "./PreCallPlanSection";
+import { OutreachDraftSection } from "./OutreachDraftSection";
+import { TimelineSection } from "./TimelineSection";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -224,19 +226,21 @@ export default function CrmShop() {
       <ShopProfilesSection shop={shop} profiles={shopProfiles} canWrite={canWrite} onSaved={load} setError={setError} />
 
       {pursuits.map((p) => (
-        <PursuitSection
-          key={p.id}
-          shop={shop}
-          pursuit={p}
-          steps={steps[p.id] ?? []}
-          stepRequests={stepRequests[p.id] ?? []}
-          isOwner={isOwner}
-          criteria={criteria[p.id] ?? []}
-          tasks={tasks.filter((t) => t.pursuit_id === p.id)}
-          canWrite={canWrite}
-          onSaved={load}
-          setError={setError}
-        />
+        <div key={p.id} className="space-y-5">
+          <PursuitSection
+            shop={shop}
+            pursuit={p}
+            steps={steps[p.id] ?? []}
+            stepRequests={stepRequests[p.id] ?? []}
+            isOwner={isOwner}
+            criteria={criteria[p.id] ?? []}
+            tasks={tasks.filter((t) => t.pursuit_id === p.id)}
+            canWrite={canWrite}
+            onSaved={load}
+            setError={setError}
+          />
+          <PreCallPlanSection shop={shop} pursuit={p} canWrite={canWrite} setError={setError} />
+        </div>
       ))}
       {canWrite && <NewPursuit shop={shop} canWrite={canWrite} onSaved={load} setError={setError} />}
 
@@ -251,7 +255,24 @@ export default function CrmShop() {
         setError={setError}
       />
       <DeclinesSection shop={shop} declines={declines} canWrite={canWrite} onSaved={load} setError={setError} />
-      <TouchesSection shop={shop} touches={touches} people={people} canWrite={canWrite} onSaved={load} setError={setError} />
+      <OutreachDraftSection
+        shop={shop}
+        pursuit={pursuits.find((p) => p.status === "open") ?? pursuits[0] ?? null}
+        people={people}
+        canWrite={canWrite}
+        setError={setError}
+      />
+      <TimelineSection
+        shop={shop}
+        touches={touches}
+        outcomes={outcomes}
+        stepChanges={pursuits.flatMap((p) => stepRequests[p.id] ?? [])}
+        steps={pursuits.flatMap((p) => steps[p.id] ?? [])}
+        people={people}
+        canWrite={canWrite}
+        onSaved={load}
+        setError={setError}
+      />
     </div>
   );
 }
@@ -1171,71 +1192,6 @@ function DeclinesSection({
           <div className="sm:col-span-3">
             <Button type="submit" size="sm" variant="outline">
               <Plus className="h-4 w-4 mr-1" /> Record decline
-            </Button>
-          </div>
-        </form>
-      )}
-    </Section>
-  );
-}
-
-function TouchesSection({
-  shop,
-  touches,
-  people,
-  canWrite,
-  onSaved,
-  setError,
-}: SectionProps & { touches: Touch[]; people: Person[] }) {
-  const [form, setForm] = useState({ kind: "call", person_id: "", notes: "" });
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await createTouch({
-        shop_id: shop.id,
-        kind: form.kind as Touch["kind"],
-        person_id: form.person_id || null,
-        notes: form.notes || null,
-      });
-      setForm({ kind: "call", person_id: "", notes: "" });
-      await onSaved();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to log the touch.");
-    }
-  };
-  const personName = (pid: string | null) =>
-    people.find((p) => p.id === pid)?.full_name ?? null;
-  return (
-    <Section title="Touches and introduction paths">
-      {touches.length === 0 && <p className="text-sm text-muted-foreground">No touches logged yet.</p>}
-      {touches.map((t) => (
-        <p key={t.id} className="text-sm">
-          <Badge variant="outline" className="capitalize mr-2">{t.kind}</Badge>
-          {new Date(t.occurred_at).toLocaleDateString()}
-          {personName(t.person_id) ? ` · with ${personName(t.person_id)}` : ""}
-          {t.notes ? ` · ${t.notes}` : ""}
-        </p>
-      ))}
-      {canWrite && (
-        <form onSubmit={add} className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <select className={selectCls} value={form.kind}
-            onChange={(e) => setForm({ ...form, kind: e.target.value })} aria-label="Touch kind">
-            {["call", "email", "visit", "intro", "message", "other"].map((k) => (
-              <option key={k} value={k}>{k}</option>
-            ))}
-          </select>
-          <select className={selectCls} value={form.person_id}
-            onChange={(e) => setForm({ ...form, person_id: e.target.value })} aria-label="Person">
-            <option value="">No specific person</option>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>{p.full_name}</option>
-            ))}
-          </select>
-          <Input className="sm:col-span-2" placeholder="What happened / who introduced us" value={form.notes}
-            onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-          <div className="sm:col-span-4">
-            <Button type="submit" size="sm" variant="outline">
-              <Plus className="h-4 w-4 mr-1" /> Log touch
             </Button>
           </div>
         </form>

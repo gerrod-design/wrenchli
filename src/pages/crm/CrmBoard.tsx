@@ -1,8 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, Plus } from "lucide-react";
-import { createPursuit, createShop, fetchAllShops, fetchPursuits, fetchShopCount } from "@/lib/crm/api";
+import {
+  createPursuit,
+  createSavedView,
+  createShop,
+  deleteSavedView,
+  fetchAllShops,
+  fetchAllTouches,
+  fetchPursuits,
+  fetchSavedViews,
+  fetchShopCount,
+  fetchTasks,
+} from "@/lib/crm/api";
 import PulseCheck from "./PulseCheck";
+import { StalenessBadge } from "./StalenessBadge";
+import { lastTouchAtByShop } from "@/lib/crm/staleness";
 import { capacityFreshness } from "@/lib/crm/fees";
 import {
   EMPTY_BOARD_FILTERS,
@@ -16,7 +29,7 @@ import {
   type BoardFilters,
   type BoardSort,
 } from "@/lib/crm/labels";
-import type { Pursuit, Shop } from "@/lib/crm/types";
+import type { CrmTask, Pursuit, SavedView, Shop, Touch } from "@/lib/crm/types";
 import { useCrmAccess } from "./CrmGuard";
 import { usePulseDataLoading } from "./CrmLayout";
 import { Badge } from "@/components/ui/badge";
@@ -44,7 +57,17 @@ export function StepChip({ step }: { step: string }) {
   );
 }
 
-function ShopCard({ shop, pursuit }: { shop: Shop; pursuit?: Pursuit }) {
+function ShopCard({
+  shop,
+  pursuit,
+  tasks,
+  lastTouchAt,
+}: {
+  shop: Shop;
+  pursuit?: Pursuit;
+  tasks: CrmTask[];
+  lastTouchAt: string | null;
+}) {
   return (
     <Card className="hover:shadow transition-shadow">
       <CardContent className="pt-4 space-y-2">
@@ -80,6 +103,9 @@ function ShopCard({ shop, pursuit }: { shop: Shop; pursuit?: Pursuit }) {
         <div className="flex items-center gap-2 flex-wrap">
           {pursuit ? <StepChip step={pursuit.current_step} /> : <Badge variant="destructive">No pursuit</Badge>}
           <FreshnessBadge confirmedAt={shop.capacity_confirmed_at} />
+          {pursuit && (
+            <StalenessBadge pursuit={pursuit} tasks={tasks} lastTouchAt={lastTouchAt} />
+          )}
         </div>
       </CardContent>
     </Card>
@@ -106,21 +132,77 @@ export default function CrmBoard() {
   const [saving, setSaving] = useState(false);
   const [filters, setFilters] = useState<BoardFilters>(EMPTY_BOARD_FILTERS);
   const [sort, setSort] = useState<BoardSort>("default");
+  const [tasks, setTasks] = useState<CrmTask[]>([]);
+  const [touches, setTouches] = useState<Touch[]>([]);
+  const [views, setViews] = useState<SavedView[]>([]);
+  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  const [viewName, setViewName] = useState("");
+  const [savingView, setSavingView] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [s, p, total] = await Promise.all([fetchAllShops(), fetchPursuits(), fetchShopCount()]);
+      const [s, p, total, t, tch] = await Promise.all([
+        fetchAllShops(),
+        fetchPursuits(),
+        fetchShopCount(),
+        fetchTasks(),
+        fetchAllTouches(),
+      ]);
       setShops(s);
       setShopCount(total);
       setPursuits(p);
+      setTasks(t);
+      setTouches(tch);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load the board.");
     } finally {
       setLoading(false);
     }
+    // Saved views are an enhancement layered on the board; a failure to
+    // load them must never take the board itself down.
+    fetchSavedViews()
+      .then(setViews)
+      .catch(() => setViews([]));
   }, []);
+
+  const updateFilters = (f: BoardFilters) => {
+    setFilters(f);
+    setActiveViewId(null);
+  };
+
+  const applyView = (view: SavedView) => {
+    setFilters({ ...EMPTY_BOARD_FILTERS, ...view.filters });
+    setSort((view.sort as BoardSort) || "default");
+    setActiveViewId(view.id);
+  };
+
+  const saveView = async () => {
+    const name = viewName.trim();
+    if (!name) return;
+    setSavingView(true);
+    try {
+      const created = await createSavedView({ name, filters, sort });
+      setViews((v) => [...v, created].sort((a, b) => a.name.localeCompare(b.name)));
+      setActiveViewId(created.id);
+      setViewName("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to save the view.");
+    } finally {
+      setSavingView(false);
+    }
+  };
+
+  const removeView = async (view: SavedView) => {
+    try {
+      await deleteSavedView(view.id);
+      setViews((v) => v.filter((x) => x.id !== view.id));
+      if (activeViewId === view.id) setActiveViewId(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to delete the view.");
+    }
+  };
 
   useEffect(() => {
     load();
@@ -135,6 +217,8 @@ export default function CrmBoard() {
     }
     return map;
   }, [pursuits]);
+
+  const lastTouchByShop = useMemo(() => lastTouchAtByShop(touches), [touches]);
 
   const filterOptions = useMemo(
     () => ({
@@ -235,7 +319,7 @@ export default function CrmBoard() {
               type="search"
               placeholder="Type a shop name…"
               value={filters.search}
-              onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+              onChange={(e) => updateFilters({ ...filters, search: e.target.value })}
             />
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -245,7 +329,7 @@ export default function CrmBoard() {
                 id="bf-category"
                 className={selectCls}
                 value={filters.category}
-                onChange={(e) => setFilters({ ...filters, category: e.target.value })}
+                onChange={(e) => updateFilters({ ...filters, category: e.target.value })}
               >
                 <option value="all">All categories</option>
                 <option value="dealership">Dealership</option>
@@ -258,7 +342,7 @@ export default function CrmBoard() {
                 id="bf-city"
                 className={selectCls}
                 value={filters.city}
-                onChange={(e) => setFilters({ ...filters, city: e.target.value })}
+                onChange={(e) => updateFilters({ ...filters, city: e.target.value })}
               >
                 <option value="all">All cities</option>
                 {filterOptions.cities.map((city) => (
@@ -275,7 +359,7 @@ export default function CrmBoard() {
                 id="bf-county"
                 className={selectCls}
                 value={filters.county}
-                onChange={(e) => setFilters({ ...filters, county: e.target.value })}
+                onChange={(e) => updateFilters({ ...filters, county: e.target.value })}
               >
                 <option value="all">All counties</option>
                 {filterOptions.counties.map((county) => (
@@ -292,7 +376,7 @@ export default function CrmBoard() {
                 id="bf-brand"
                 className={selectCls}
                 value={filters.brand}
-                onChange={(e) => setFilters({ ...filters, brand: e.target.value })}
+                onChange={(e) => updateFilters({ ...filters, brand: e.target.value })}
               >
                 <option value="all">All brands</option>
                 {filterOptions.brands.map((brand) => (
@@ -309,7 +393,7 @@ export default function CrmBoard() {
                 id="bf-sort"
                 className={selectCls}
                 value={sort}
-                onChange={(e) => setSort(e.target.value as BoardSort)}
+                onChange={(e) => { setSort(e.target.value as BoardSort); setActiveViewId(null); }}
               >
                 <option value="default">Default ranking</option>
                 <option value="name">Name</option>
@@ -322,7 +406,7 @@ export default function CrmBoard() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setFilters(EMPTY_BOARD_FILTERS)}
+                onClick={() => updateFilters(EMPTY_BOARD_FILTERS)}
               >
                 Clear filters
               </Button>
@@ -330,6 +414,52 @@ export default function CrmBoard() {
           )}
         </CardContent>
       </Card>
+
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Saved views">
+          <Button
+            size="sm"
+            variant={activeViewId === null ? "default" : "outline"}
+            onClick={() => {
+              setActiveViewId(null);
+              setFilters(EMPTY_BOARD_FILTERS);
+              setSort("default");
+            }}
+          >
+            All shops
+          </Button>
+          {views.map((view) => (
+            <span key={view.id} className="inline-flex items-center gap-1">
+              <Button
+                size="sm"
+                variant={activeViewId === view.id ? "default" : "outline"}
+                onClick={() => applyView(view)}
+              >
+                {view.name}
+              </Button>
+              {canWrite && activeViewId === view.id && (
+                <Button size="sm" variant="ghost" onClick={() => removeView(view)} aria-label={`Delete view ${view.name}`}>
+                  Delete
+                </Button>
+              )}
+            </span>
+          ))}
+        </div>
+        {canWrite && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <Input
+              className="max-w-xs"
+              placeholder="Name this view, e.g. Detroit independents, not yet engaged"
+              value={viewName}
+              onChange={(e) => setViewName(e.target.value)}
+              aria-label="Saved view name"
+            />
+            <Button size="sm" variant="outline" onClick={saveView} disabled={savingView || !viewName.trim()}>
+              {savingView ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save current view"}
+            </Button>
+          </div>
+        )}
+      </div>
 
       {showForm && canWrite && (
         <Card>
@@ -396,7 +526,13 @@ export default function CrmBoard() {
               <h2 className="font-heading text-lg font-medium">{segmentLabel(segment)}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {list.map((shop) => (
-                  <ShopCard key={shop.id} shop={shop} pursuit={stepByShop.get(shop.id)} />
+                  <ShopCard
+                    key={shop.id}
+                    shop={shop}
+                    pursuit={stepByShop.get(shop.id)}
+                    tasks={stepByShop.get(shop.id) ? tasks.filter((t) => t.pursuit_id === stepByShop.get(shop.id)?.id) : []}
+                    lastTouchAt={lastTouchByShop.get(shop.id) ?? null}
+                  />
                 ))}
               </div>
             </section>
@@ -408,7 +544,13 @@ export default function CrmBoard() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {visible.map((shop) => (
-                  <ShopCard key={shop.id} shop={shop} pursuit={stepByShop.get(shop.id)} />
+                  <ShopCard
+                    key={shop.id}
+                    shop={shop}
+                    pursuit={stepByShop.get(shop.id)}
+                    tasks={stepByShop.get(shop.id) ? tasks.filter((t) => t.pursuit_id === stepByShop.get(shop.id)?.id) : []}
+                    lastTouchAt={lastTouchByShop.get(shop.id) ?? null}
+                  />
                 ))}
               </div>
             </section>

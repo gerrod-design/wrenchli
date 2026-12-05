@@ -15,8 +15,12 @@ import type {
   Pursuit,
   PursuitStep,
   Shop,
+  SavedView,
+  SavedViewFilters,
   ShopFeeSummary,
   ShopProfile,
+  OutreachDraft,
+  PreCallPlan,
   RecommendationLog,
   ShopReviewSnapshot,
   StepChangeRequest,
@@ -378,6 +382,114 @@ export async function updateRecommendationOutcome(
   const { error } = await crm()
     .from("recommendation_log")
     .update({ outcome, outcome_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchSavedViews(): Promise<SavedView[]> {
+  const { data, error } = await crm()
+    .from("saved_views")
+    .select("*")
+    .order("name", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as SavedView[];
+}
+
+export async function createSavedView(values: {
+  name: string;
+  filters: SavedViewFilters;
+  sort: string;
+}): Promise<SavedView> {
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData.user?.id;
+  if (!userId) throw new Error("Not signed in.");
+
+  const { data, error } = await crm()
+    .from("saved_views")
+    .insert({ ...values, user_id: userId })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as SavedView;
+}
+
+export async function deleteSavedView(id: string): Promise<void> {
+  const { error } = await crm().from("saved_views").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchPreCallPlans(): Promise<PreCallPlan[]> {
+  const { data, error } = await crm()
+    .from("pre_call_plans")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as PreCallPlan[];
+}
+
+export async function fetchPreCallPlan(
+  pursuitId: string
+): Promise<PreCallPlan | null> {
+  const { data, error } = await crm()
+    .from("pre_call_plans")
+    .select("*")
+    .eq("pursuit_id", pursuitId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data ?? null) as PreCallPlan | null;
+}
+
+export async function savePreCallPlan(
+  values: Partial<PreCallPlan>
+): Promise<PreCallPlan> {
+  const { data, error } = await crm()
+    .from("pre_call_plans")
+    .upsert(values, { onConflict: "pursuit_id" })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as PreCallPlan;
+}
+
+export async function fetchOutreachDrafts(
+  shopId: string
+): Promise<OutreachDraft[]> {
+  const { data, error } = await crm()
+    .from("outreach_drafts")
+    .select("*")
+    .eq("shop_id", shopId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as OutreachDraft[];
+}
+
+export async function createOutreachDraft(
+  values: Partial<OutreachDraft>
+): Promise<OutreachDraft> {
+  const { data, error } = await crm()
+    .from("outreach_drafts")
+    .insert(values)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as OutreachDraft;
+}
+
+export async function updateOutreachDraft(
+  id: string,
+  values: Partial<OutreachDraft>
+): Promise<void> {
+  const { error } = await crm()
+    .from("outreach_drafts")
+    .update(values)
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteOutreachDraft(id: string): Promise<void> {
+  const { error } = await crm()
+    .from("outreach_drafts")
+    .delete()
     .eq("id", id);
   if (error) throw error;
 }

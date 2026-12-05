@@ -7,13 +7,16 @@ import {
   fetchAllReviewSnapshots,
   fetchAllTouches,
   fetchDeclines,
+  fetchPreCallPlans,
   fetchPursuits,
   fetchRecommendationLog,
   fetchShops,
   fetchTasks,
   insertRecommendationEntries,
+  savePreCallPlan,
   updateRecommendationOutcome,
 } from "@/lib/crm/api";
+import { planFromBriefItem } from "@/lib/crm/plans";
 import {
   buildBrief,
   buildEvidence,
@@ -24,7 +27,8 @@ import {
   type EngagementBrief as Brief,
 } from "@/lib/crm/prospects";
 import { kindLabel } from "@/lib/crm/labels";
-import type { RecommendationLog } from "@/lib/crm/types";
+import type { PreCallPlan, RecommendationLog } from "@/lib/crm/types";
+import { Button } from "@/components/ui/button";
 import { usePulseDataLoading } from "./CrmLayout";
 
 // Pulse Engagement Brief (Phase 2, Dec 3, 2026). This view allocates
@@ -37,7 +41,17 @@ import { usePulseDataLoading } from "./CrmLayout";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-function ItemCard({ item, rank }: { item: BriefItem; rank?: number }) {
+function ItemCard({
+  item,
+  rank,
+  plan,
+  onSavePlan,
+}: {
+  item: BriefItem;
+  rank?: number;
+  plan?: PreCallPlan | null;
+  onSavePlan?: (item: BriefItem) => void;
+}) {
   const range = likelihoodRange(item);
   return (
     <Card>
@@ -78,6 +92,22 @@ function ItemCard({ item, rank }: { item: BriefItem; rank?: number }) {
           Serves the scorecard proof point: {item.proofPoint} (by {item.proofPointDate}),
           on the road to the $10M gate on Dec 31, 2027.
         </p>
+        {plan ? (
+          <p className="text-sm border-t pt-2">
+            <span className="font-medium">Pre-call plan saved:</span> move to{" "}
+            {plan.recommended_step ?? item.recommendedStep}
+            {plan.rationale ? <> · {plan.rationale}</> : null}
+          </p>
+        ) : (
+          item.pursuitId &&
+          onSavePlan && (
+            <div className="border-t pt-2">
+              <Button size="sm" variant="outline" onClick={() => onSavePlan(item)}>
+                Save as pre-call plan
+              </Button>
+            </div>
+          )
+        )}
       </CardContent>
     </Card>
   );
@@ -86,6 +116,7 @@ function ItemCard({ item, rank }: { item: BriefItem; rank?: number }) {
 export default function EngagementBrief() {
   const [brief, setBrief] = useState<Brief | null>(null);
   const [log, setLog] = useState<RecommendationLog[]>([]);
+  const [plans, setPlans] = useState<PreCallPlan[]>([]);
   const [loggedThisWeek, setLoggedThisWeek] = useState(0);
   const [audited, setAudited] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +137,14 @@ export default function EngagementBrief() {
             fetchAllTouches(),
             fetchRecommendationLog(),
           ]);
+        // Saved pre-call plans are an overlay on the brief; a failure to
+        // load them must never take the brief itself down.
+        try {
+          const p = await fetchPreCallPlans();
+          if (!cancelled) setPlans(p);
+        } catch {
+          if (!cancelled) setPlans([]);
+        }
         if (cancelled) return;
 
         // Audit first: settle past recommendations against reality.
@@ -179,6 +218,23 @@ export default function EngagementBrief() {
   const calibration = calibrationFromLog(log);
   const anyOutcomes = calibration.some((b) => b.count > 0);
 
+  const planFor = (item: BriefItem): PreCallPlan | null =>
+    plans.find((p) => p.shop_id === item.shopId) ?? null;
+
+  const handleSavePlan = async (item: BriefItem) => {
+    if (!item.pursuitId) return;
+    try {
+      const saved = await savePreCallPlan({
+        pursuit_id: item.pursuitId,
+        shop_id: item.shopId,
+        ...planFromBriefItem(item),
+      });
+      setPlans((prev) => [saved, ...prev.filter((p) => p.pursuit_id !== saved.pursuit_id)]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to save the pre-call plan.");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -220,7 +276,13 @@ export default function EngagementBrief() {
               likelihood alone never ranks.
             </p>
             {brief.queue.map((item, i) => (
-              <ItemCard key={item.shopId} item={item} rank={i + 1} />
+              <ItemCard
+                key={item.shopId}
+                item={item}
+                rank={i + 1}
+                plan={planFor(item)}
+                onSavePlan={handleSavePlan}
+              />
             ))}
             {brief.queue.length === 0 && (
               <p className="text-muted-foreground">No eligible shops to rank yet.</p>
@@ -235,7 +297,11 @@ export default function EngagementBrief() {
                 more than exploiting a ranking we already trust. This is the shop the brief
                 knows least about among the plausible ones.
               </p>
-              <ItemCard item={brief.exploration} />
+              <ItemCard
+                item={brief.exploration}
+                plan={planFor(brief.exploration)}
+                onSavePlan={handleSavePlan}
+              />
             </section>
           )}
 
