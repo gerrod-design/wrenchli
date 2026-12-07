@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { fetchAllTouches, fetchPursuits, fetchShops, fetchTasks, proposeStepChange } from "@/lib/crm/api";
+import { fetchAllShops, fetchAllTouches, fetchPursuits, fetchTasks, proposeStepChange } from "@/lib/crm/api";
 import { isOwed } from "@/lib/crm/fees";
 import { lastTouchAtByShop } from "@/lib/crm/staleness";
 import {
@@ -41,7 +41,7 @@ export default function CrmPipeline() {
   const [proposalMsg, setProposalMsg] = useState("");
 
   useEffect(() => {
-    Promise.all([fetchPursuits(), fetchShops(), fetchTasks(), fetchAllTouches()])
+    Promise.all([fetchPursuits(), fetchAllShops(), fetchTasks(), fetchAllTouches()])
       .then(([p, s, t, tch]) => {
         setPursuits(p);
         setShops(s);
