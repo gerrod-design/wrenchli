@@ -14,7 +14,7 @@ export function HomeJsonLd() {
       description:
         "Wrenchli is a free vehicle symptom assessment platform. Describe your car symptom in plain English and get likely causes, fair cost ranges, and exactly what to ask your shop — no account required.",
       telephone: "+1-248-463-8905",
-      sameAs: ["https://linkedin.com/company/wrenchli"],
+      sameAs: ["https://www.linkedin.com/company/wrenchli/", "https://www.facebook.com/Wrenchli", "https://www.instagram.com/getwrenchli/", "https://www.youtube.com/@Wrenchli"],
       contactPoint: {
         "@type": "ContactPoint",
         email: "info@wrenchli.net",

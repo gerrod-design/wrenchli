@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Linkedin } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
 import wrenchliLogo from "@/assets/wrenchli-logo-dark.png";
 import RecommendShopModal from "@/components/recommend/RecommendShopModal";
 
@@ -55,15 +55,44 @@ export default function Footer() {
             <p className="mb-5 text-xs leading-relaxed text-primary-foreground/50">
               Fixing the vehicle repair experience.
             </p>
-            <a
-              href="https://linkedin.com/company/wrenchli"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-primary-foreground/10"
-              aria-label="LinkedIn"
-            >
-              <Linkedin className="h-5 w-5" style={{ color: "#E07B39" }} />
-            </a>
+            <div className="flex items-center gap-2">
+              <a
+                href="https://www.linkedin.com/company/wrenchli/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-primary-foreground/10"
+                aria-label="LinkedIn"
+              >
+                <Linkedin className="h-5 w-5" style={{ color: "#E07B39" }} />
+              </a>
+              <a
+                href="https://www.facebook.com/Wrenchli"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-primary-foreground/10"
+                aria-label="Facebook"
+              >
+                <Facebook className="h-5 w-5" style={{ color: "#E07B39" }} />
+              </a>
+              <a
+                href="https://www.instagram.com/getwrenchli/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-primary-foreground/10"
+                aria-label="Instagram"
+              >
+                <Instagram className="h-5 w-5" style={{ color: "#E07B39" }} />
+              </a>
+              <a
+                href="https://www.youtube.com/@Wrenchli"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-primary-foreground/10"
+                aria-label="YouTube"
+              >
+                <Youtube className="h-5 w-5" style={{ color: "#E07B39" }} />
+              </a>
+            </div>
           </div>
 
           {/* Link columns */}

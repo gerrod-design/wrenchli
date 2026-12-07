@@ -24,7 +24,7 @@ const organization = {
   legalName: "Wrenchli, Inc.",
   founder: { "@type": "Person", name: "Gerrod Parchmon" },
   telephone: "+1-248-463-8905",
-  sameAs: ["https://linkedin.com/company/wrenchli"],
+  sameAs: ["https://www.linkedin.com/company/wrenchli/", "https://www.facebook.com/Wrenchli", "https://www.instagram.com/getwrenchli/", "https://www.youtube.com/@Wrenchli"],
   url: `${SITE_BASE}/`,
   logo: `${SITE_BASE}/icon-512.png`,
   email: "gerrod@wrenchli.net",
