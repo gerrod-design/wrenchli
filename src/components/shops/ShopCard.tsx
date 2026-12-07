@@ -33,6 +33,10 @@ interface ShopCardProps {
   /** Capabilities this shop has actually declared (shop_capabilities table).
    *  Badges render ONLY for capabilities present here — never inferred. */
   capabilities?: string[];
+  /** When provided, this is the capacity line derived from the shop's confirmed
+   *  capacity record (an opening, or the stale treatment). It replaces the legacy
+   *  availability label. When absent, the card renders exactly as before. */
+  capacityLine?: string | null;
 }
 
 export const CAPABILITY_LABELS: Record<string, string> = {
@@ -54,7 +58,7 @@ const availabilityLabels = {
   within_week: "This Week",
 };
 
-export default function ShopCard({ shop, onSchedule, capabilities }: ShopCardProps) {
+export default function ShopCard({ shop, onSchedule, capabilities, capacityLine }: ShopCardProps) {
   const declaredCapabilities = (capabilities ?? []).filter(
     (cap) => cap in CAPABILITY_LABELS,
   );
@@ -198,7 +202,16 @@ export default function ShopCard({ shop, onSchedule, capabilities }: ShopCardPro
           {shop.distance_miles != null && (
             <div className="text-sm font-medium text-card-foreground">{shop.distance_miles.toFixed(1)} mi</div>
           )}
-          <div className="text-xs text-muted-foreground">{availabilityLabels[shop.availability]}</div>
+          {typeof capacityLine === "string" && capacityLine.length > 0 ? (
+            <div className="text-xs text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                {capacityLine}
+              </span>
+            </div>
+          ) : (
+            <div className="text-xs text-muted-foreground">{availabilityLabels[shop.availability]}</div>
+          )}
         </div>
       </div>
 

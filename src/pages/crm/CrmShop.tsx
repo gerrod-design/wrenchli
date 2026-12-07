@@ -58,6 +58,7 @@ import { useCrmAccess } from "./CrmGuard";
 import { usePulseDataLoading } from "./CrmLayout";
 import { FreshnessBadge, StepChip } from "./CrmBoard";
 import { PreCallPlanSection } from "./PreCallPlanSection";
+import OperatingCapacityPanel from "./OperatingCapacityPanel";
 import { OutreachDraftSection } from "./OutreachDraftSection";
 import { TimelineSection } from "./TimelineSection";
 import { CallLog } from "./CallLog";
@@ -231,6 +232,7 @@ export default function CrmShop() {
       <ShopMediaSection shop={shop} />
       <ReviewsSection shop={shop} snapshots={reviewSnapshots} canWrite={canWrite} onSaved={load} setError={setError} />
       <CapacitySection shop={shop} canWrite={canWrite} onSaved={load} setError={setError} />
+      <OperatingCapacityPanel serviceProviderId={shop.service_provider_id} />
       <PeopleSection
         shop={shop}
         people={people}

@@ -33,6 +33,7 @@ function shop(partial: Partial<Shop>): Shop {
     capacity_weekly_ceiling: null,
     capacity_notes: null,
     capacity_confirmed_at: null,
+    service_provider_id: null,
     county: null,
     brand: null,
     google_place_id: null,

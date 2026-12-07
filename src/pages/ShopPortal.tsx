@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Wrench, LogOut, Phone, Mail, User, Clock, CheckCircle2 } from "lucide-react";
 import AskATechSettings from "@/components/askatech/AskATechSettings";
+import ShopCapacitySection from "@/components/shop/ShopCapacitySection";
 import AskATechThread from "@/components/askatech/AskATechThread";
 
 // Shop portal v1 (2026-11-17). Built for the person at the front
@@ -339,6 +340,8 @@ export default function ShopPortal() {
           </section>
 
           <AskATechSettings />
+
+          <ShopCapacitySection />
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
             <section className="lg:col-span-2 space-y-3">

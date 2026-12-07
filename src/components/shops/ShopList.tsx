@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ShopCard, { type Shop } from "./ShopCard";
 import { getShopCapabilities } from "@/lib/journeyPlanData";
+import { fetchShopOpenings, openingLine, type ShopOpening } from "@/lib/capacity";
 import { Loader2, MapPinOff, MessageSquarePlus, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
@@ -33,6 +34,37 @@ export default function ShopList({ shops, loading, onShopSelect, searchedZip, fi
       );
       if (!cancelled) setCapabilitiesByShop(Object.fromEntries(entries));
     })();
+    return () => {
+      cancelled = true;
+    };
+  }, [shops]);
+
+  // Confirmed capacity openings (piece 1): a shop shows a capacity line only
+  // when it has a capacity record. Any failure leaves the map empty and the
+  // cards render exactly as before; this display must never break the list.
+  const [openingsByShop, setOpeningsByShop] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    const ids = shops
+      .map((s) => s.id)
+      .filter((id) =>
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
+      );
+    if (ids.length === 0) return;
+
+    (async () => {
+      try {
+        const openings: Map<string, ShopOpening> = await fetchShopOpenings(ids);
+        if (cancelled) return;
+        const entries = Array.from(openings.entries()).map(
+          ([shopId, opening]) => [shopId, openingLine(opening, new Date())] as const,
+        );
+        setOpeningsByShop(Object.fromEntries(entries));
+      } catch {
+        if (!cancelled) setOpeningsByShop({});
+      }
+    })();
+
     return () => {
       cancelled = true;
     };
@@ -129,7 +161,7 @@ export default function ShopList({ shops, loading, onShopSelect, searchedZip, fi
             onClick={() => onShopSelect?.(shop)}
             className={onShopSelect ? "cursor-pointer" : ""}
           >
-            <ShopCard shop={shop} capabilities={capabilitiesByShop[shop.id]} />
+            <ShopCard shop={shop} capabilities={capabilitiesByShop[shop.id]} capacityLine={openingsByShop[shop.id]} />
           </div>
         ))}
       </div>

@@ -56,6 +56,7 @@ export interface Shop {
   capacity_weekly_ceiling: number | null;
   capacity_notes: string | null;
   capacity_confirmed_at: string | null;
+  service_provider_id: string | null;
   county: string | null;
   brand: string | null;
   google_place_id: string | null;
