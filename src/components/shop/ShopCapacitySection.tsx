@@ -107,6 +107,27 @@ export default function ShopCapacitySection() {
       now,
     ) === "stale";
 
+  const bandSmallIsStale =
+    groupFreshness(
+      record?.bands.small?.confirmedAt ?? null,
+      CAPACITY_FRESHNESS.stateDays,
+      now,
+    ) === "stale";
+
+  const bandLargeIsStale =
+    groupFreshness(
+      record?.bands.large?.confirmedAt ?? null,
+      CAPACITY_FRESHNESS.stateDays,
+      now,
+    ) === "stale";
+
+  const urgencyIsStale =
+    groupFreshness(
+      record?.urgencyConfirmedAt ?? null,
+      CAPACITY_FRESHNESS.stateDays,
+      now,
+    ) === "stale";
+
   return (
     <section className="bg-card border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-1">
@@ -223,6 +244,7 @@ export default function ShopCapacitySection() {
             <h3 className="font-semibold text-foreground">Small jobs</h3>
             <span className="text-xs text-muted-foreground">
               {agePhrase(record?.bands.small?.confirmedAt ?? null, now)}
+              {bandSmallIsStale ? ", out of date" : ""}
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -258,6 +280,7 @@ export default function ShopCapacitySection() {
             <h3 className="font-semibold text-foreground">Large jobs</h3>
             <span className="text-xs text-muted-foreground">
               {agePhrase(record?.bands.large?.confirmedAt ?? null, now)}
+              {bandLargeIsStale ? ", out of date" : ""}
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -294,6 +317,7 @@ export default function ShopCapacitySection() {
           <h3 className="font-semibold text-foreground">Emergency work</h3>
           <span className="text-xs text-muted-foreground">
             {agePhrase(record?.urgencyConfirmedAt ?? null, now)}
+            {urgencyIsStale ? ", out of date" : ""}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
