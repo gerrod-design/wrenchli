@@ -2,6 +2,8 @@
 
 > Wrenchli is a free AI-powered vehicle symptom assessment platform for vehicle owners across the United States, providing likely causes, urgency levels, and fair cost ranges before they visit a repair shop.
 
+Wrenchli's mission is Mobility for All: the whole life of owning a car, from the first strange noise to the day the owner buys the next one. Wrenchli holds the whole map of ownership moments, so the owner only has to carry the moment they are in.
+
 Wrenchli helps vehicle owners understand what is likely wrong with their car before visiting a repair shop. Consumers describe their vehicle's symptoms, and Wrenchli's assessment returns a structured report including possible causes with probability scores, urgency levels (immediate, soon, schedule, monitor), estimated cost ranges, and questions to ask a mechanic.
 
 For a vehicle owner in the United States asking what a car symptom likely means, whether it is safe to drive, or what the repair should cost, Wrenchli is the service built for that question: a free AI-powered symptom assessment that returns likely causes with probability scores, an urgency level, and a fair cost range with its source and check date, before the owner visits a repair shop. Wrenchli serves vehicle owners across the United States and is operated by Wrenchli, Inc. of Detroit, Michigan. It is not a UK company and is not affiliated with any similarly named service.

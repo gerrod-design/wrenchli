@@ -49,11 +49,8 @@ export default function Footer() {
               <img src={wrenchliLogo} alt="Wrenchli logo" className="h-8 w-8 object-contain" />
               Wrenchli
             </Link>
-            <p className="mb-1 text-sm font-medium tracking-wide" style={{ color: "#6B7280" }}>
-              Mobility for All.
-            </p>
-            <p className="mb-5 text-xs leading-relaxed text-primary-foreground/50">
-              Fixing the vehicle repair experience.
+            <p className="mb-5 text-sm font-medium tracking-wide" style={{ color: "#6B7280" }}>
+              Mobility for All: the whole life of owning a car, with clear facts at every step.
             </p>
             <div className="flex items-center gap-2">
               <a
