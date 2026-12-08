@@ -73,6 +73,9 @@ export interface AskATechAdminRow {
   avg_first_reply_minutes: number | null;
   helpful_yes: number;
   helpful_no: number;
+  unanswered_count: number;
+  oldest_unanswered_age_minutes: number | null;
+  notification_dead_letters: number;
 }
 
 /** Attribution line for a message: who is speaking, where, and
@@ -114,6 +117,50 @@ export function formatReplyTime(minutes: number | null | undefined): string {
   }
   const d = Math.round(minutes / (60 * 24));
   return d === 1 ? "about 1 day" : `about ${d} days`;
+}
+
+/** True when at least one driver question in the thread has no
+ *  shop message after it (messages are chronological). */
+export function hasUnansweredQuestion(messages: AskATechMessage[]): boolean {
+  let lastShopIndex = -1;
+  messages.forEach((message, index) => {
+    if (message.sender === "shop") {
+      lastShopIndex = index;
+    }
+  });
+  return messages.some(
+    (message, index) => message.sender === "owner" && index > lastShopIndex,
+  );
+}
+
+/** Whole minutes between the oldest still-unanswered driver
+ *  question and now; null when every question has a reply after
+ *  it, or when the oldest question's time cannot be read. */
+export function oldestUnansweredQuestionAgeMinutes(
+  messages: AskATechMessage[],
+  nowMs: number,
+): number | null {
+  let lastShopIndex = -1;
+  messages.forEach((message, index) => {
+    if (message.sender === "shop") {
+      lastShopIndex = index;
+    }
+  });
+  const unansweredTimes = messages
+    .filter((message, index) => message.sender === "owner" && index > lastShopIndex)
+    .map((message) => Date.parse(message.created_at));
+  if (unansweredTimes.length === 0) {
+    return null;
+  }
+  const oldestTime = Math.min(...unansweredTimes);
+  if (!Number.isFinite(oldestTime) || oldestTime < 0) {
+    return null;
+  }
+  const elapsedMs = nowMs - oldestTime;
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) {
+    return null;
+  }
+  return Math.round(elapsedMs / 60000);
 }
 
 /** Clean a responder list the way the settings RPC does: both

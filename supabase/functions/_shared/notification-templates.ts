@@ -27,7 +27,10 @@ export type NotificationEventType =
   | "owner_outcome_reported"
   | "owner_confirmation_window_closing"
   | "owner_dispute_window_opened"
-  | "owner_dispute_window_closed";
+  | "owner_dispute_window_closed"
+  | "shop_ask_a_tech_question"
+  | "owner_ask_a_tech_answer"
+  | "shop_ask_a_tech_question_reminder";
 
 export interface NotificationPayload {
   first_name?: string | null;
@@ -40,6 +43,11 @@ export interface NotificationPayload {
   count_at?: string | null;
   dispute_deadline?: string | null;
   window_expires_at?: string | null;
+  reply_window_text?: string | null;
+  question_excerpt?: string | null;
+  question_age_text?: string | null;
+  responder_name?: string | null;
+  responder_role?: string | null;
   [key: string]: unknown;
 }
 
@@ -112,6 +120,7 @@ const TRANSPORT_SENTENCES: Record<string, string> = {
 interface EventCopy {
   subject: string;
   sentences: string[];
+  linkLabel?: string;
 }
 
 function eventCopy(
@@ -219,6 +228,74 @@ function eventCopy(
           `The dispute window for your ${vehicle} referral has closed.`,
         ],
       };
+    case "shop_ask_a_tech_question": {
+      const sentences = [`A driver asked a question about the ${vehicle}.`];
+      if (
+        typeof payload.question_excerpt === "string" &&
+        payload.question_excerpt.length > 0
+      ) {
+        sentences.push(`Question: ${payload.question_excerpt}`);
+      }
+      if (
+        typeof payload.reply_window_text === "string" &&
+        payload.reply_window_text.length > 0
+      ) {
+        sentences.push(`Your stated reply window: ${payload.reply_window_text}`);
+      }
+      sentences.push("Prices discussed in this chat are conversation, not commitments.");
+      return {
+        subject: "New question from a driver",
+        linkLabel: "View the question",
+        sentences,
+      };
+    }
+    case "owner_ask_a_tech_answer": {
+      const sentences = [`${shop} answered your question about the ${vehicle}.`];
+      if (
+        typeof payload.responder_name === "string" &&
+        payload.responder_name.length > 0 &&
+        typeof payload.responder_role === "string" &&
+        payload.responder_role.length > 0
+      ) {
+        sentences.push(
+          `${payload.responder_name}, ${payload.responder_role} at ${shop} sent the answer.`,
+        );
+      }
+      return {
+        subject: "The shop answered your question",
+        linkLabel: "View the answer",
+        sentences,
+      };
+    }
+    case "shop_ask_a_tech_question_reminder": {
+      const sentences = [
+        `A driver question about the ${vehicle} is still waiting for an answer.`,
+      ];
+      if (
+        typeof payload.question_age_text === "string" &&
+        payload.question_age_text.length > 0
+      ) {
+        sentences.push(`The driver ${payload.question_age_text}.`);
+      }
+      if (
+        typeof payload.question_excerpt === "string" &&
+        payload.question_excerpt.length > 0
+      ) {
+        sentences.push(`Question: ${payload.question_excerpt}`);
+      }
+      if (
+        typeof payload.reply_window_text === "string" &&
+        payload.reply_window_text.length > 0
+      ) {
+        sentences.push(`Your stated reply window: ${payload.reply_window_text}`);
+      }
+      sentences.push("Prices discussed in this chat are conversation, not commitments.");
+      return {
+        subject: "A driver question is still waiting for an answer",
+        linkLabel: "View the question",
+        sentences,
+      };
+    }
     default:
       throw new Error(`Unknown notification event type: ${String(eventType)}`);
   }
@@ -238,7 +315,7 @@ export function renderNotification(
     "",
     ...copy.sentences,
     "",
-    `View your referral: ${link}`,
+    `${copy.linkLabel ?? "View your referral"}: ${link}`,
     "",
     "- Wrenchli",
   ];
@@ -254,7 +331,7 @@ export function renderNotification(
     "    <div style=\"max-width: 560px; margin: 0 auto;\">",
     `      <p style="margin: 0 0 16px; line-height: 1.6;">${escapeHtml(greeting)}</p>`,
     htmlSentences,
-    `      <p style="margin: 0 0 16px; line-height: 1.6;"><a href="${escapeHtml(link)}">View your referral</a></p>`,
+    `      <p style="margin: 0 0 16px; line-height: 1.6;"><a href="${escapeHtml(link)}">${escapeHtml(copy.linkLabel ?? "View your referral")}</a></p>`,
     `      <p style="margin: 0 0 16px; line-height: 1.6; font-size: 13px;">${escapeHtml(link)}</p>`,
     "      <p style=\"margin: 0; line-height: 1.6;\">- Wrenchli</p>",
     "    </div>",

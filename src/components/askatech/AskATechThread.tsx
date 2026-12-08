@@ -8,7 +8,10 @@ import {
   ASK_A_TECH_CONTEXT_NOTE,
   PRICE_INTEGRITY_NOTICE,
   fetchAskATechThread,
+  formatReplyTime,
+  hasUnansweredQuestion,
   messageAttribution,
+  oldestUnansweredQuestionAgeMinutes,
   postAskATechMessage,
   rateAskATechHelpfulness,
   type AskATechThread as Thread,
@@ -65,6 +68,9 @@ export default function AskATechThread({ referralId, side, contextSummary }: Pro
   if (side === "shop" && !settings?.enabled && messages.length === 0) return null;
 
   const hasShopReply = messages.some((m) => m.sender === "shop");
+  const unansweredAgeMinutes = oldestUnansweredQuestionAgeMinutes(messages, Date.now());
+  const showUnansweredMarker = side === "shop" && unansweredAgeMinutes !== null && unansweredAgeMinutes >= 24 * 60;
+  const showNotifiedNote = side === "owner" && hasUnansweredQuestion(messages);
   const canOwnerAsk = side === "owner" && settings?.enabled;
   const canShopReply = side === "shop" && responders.length > 0;
 
@@ -140,10 +146,21 @@ export default function AskATechThread({ referralId, side, contextSummary }: Pro
             When to expect an answer: {settings.reply_window_text}
           </p>
         )}
+        {showNotifiedNote && (
+          <p className="text-sm text-muted-foreground mt-1" data-testid="askatech-notified-note">
+            The shop has been notified about your question.
+          </p>
+        )}
         {contextSummary && (
           <p className="text-sm text-muted-foreground mt-1">About this job: {contextSummary}</p>
         )}
       </div>
+
+      {showUnansweredMarker && (
+        <p className="text-sm font-medium text-foreground rounded-md bg-secondary p-3" data-testid="askatech-unanswered-marker">
+          Still unanswered: this question has been waiting {formatReplyTime(unansweredAgeMinutes)} with no answer yet.
+        </p>
+      )}
 
       {messages.length === 0 ? (
         <p className="text-sm text-muted-foreground">

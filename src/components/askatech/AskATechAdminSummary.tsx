@@ -61,7 +61,10 @@ export default function AskATechAdminSummary() {
                 <th className="py-2 pr-3 font-medium">Threads</th>
                 <th className="py-2 pr-3 font-medium">First answer (average)</th>
                 <th className="py-2 pr-3 font-medium">Shop states</th>
-                <th className="py-2 font-medium">Helpful</th>
+                <th className="py-2 pr-3 font-medium">Unanswered</th>
+                <th className="py-2 pr-3 font-medium">Oldest waiting</th>
+                <th className="py-2 pr-3 font-medium">Helpful</th>
+                <th className="py-2 font-medium">Email failures</th>
               </tr>
             </thead>
             <tbody>
@@ -73,8 +76,17 @@ export default function AskATechAdminSummary() {
                   <td className="py-2 pr-3">{r.threads}</td>
                   <td className="py-2 pr-3">{formatReplyTime(r.avg_first_reply_minutes)}</td>
                   <td className="py-2 pr-3">{r.reply_window_text ?? "No window stated"}</td>
-                  <td className="py-2">
+                  <td className="py-2 pr-3">
+                    {r.unanswered_count}
+                  </td>
+                  <td className="py-2 pr-3">
+                    {r.oldest_unanswered_age_minutes == null ? "None" : formatReplyTime(r.oldest_unanswered_age_minutes)}
+                  </td>
+                  <td className="py-2 pr-3">
                     {r.helpful_yes} yes / {r.helpful_no} not really
+                  </td>
+                  <td className="py-2">
+                    {r.notification_dead_letters}
                   </td>
                 </tr>
               ))}
