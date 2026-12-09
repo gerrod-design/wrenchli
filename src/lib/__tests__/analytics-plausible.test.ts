@@ -8,7 +8,13 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { trackEvent, trackPlausibleEvent, type PlausibleEventName } from "../analytics";
+import {
+  trackEvent,
+  trackPlausibleEvent,
+  isTestTraffic,
+  TEST_TRAFFIC_STORAGE_KEY,
+  type PlausibleEventName,
+} from "../analytics";
 
 const ALL_EVENTS: PlausibleEventName[] = [
   "garage_signup",
@@ -114,5 +120,51 @@ describe("trackEvent with plausible forwarding", () => {
     expect(plausibleMock).not.toHaveBeenCalled();
     const pending = JSON.parse(localStorage.getItem("pending_analytics") || "[]");
     expect(pending).toHaveLength(1);
+  });
+});
+
+describe("test traffic suppression", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
+  it("isTestTraffic() returns false when the key is unset", () => {
+    expect(isTestTraffic()).toBe(false);
+  });
+
+  it("isTestTraffic() returns true after the flag is set in sessionStorage", () => {
+    sessionStorage.setItem(TEST_TRAFFIC_STORAGE_KEY, "1");
+    expect(isTestTraffic()).toBe(true);
+  });
+
+  it("suppresses all plausible events when the test-traffic flag is set", () => {
+    sessionStorage.setItem(TEST_TRAFFIC_STORAGE_KEY, "1");
+    for (const name of ALL_EVENTS) {
+      trackPlausibleEvent(name);
+    }
+    expect(plausibleMock).not.toHaveBeenCalled();
+  });
+
+  it("suppresses trackEvent plausible forwarding when the test-traffic flag is set", async () => {
+    sessionStorage.setItem(TEST_TRAFFIC_STORAGE_KEY, "1");
+    await trackEvent({
+      event_type: "user_action",
+      category: "navigation",
+      action: "assessment_results_shown",
+      plausible_event: "assessment_completed",
+      plausible_props: { vehicle_make: "Ford" },
+    });
+    expect(plausibleMock).not.toHaveBeenCalled();
+  });
+
+  it("fires plausible exactly once after the flag is removed", () => {
+    sessionStorage.setItem(TEST_TRAFFIC_STORAGE_KEY, "1");
+    sessionStorage.removeItem(TEST_TRAFFIC_STORAGE_KEY);
+    trackPlausibleEvent("garage_signup");
+    expect(plausibleMock).toHaveBeenCalledTimes(1);
   });
 });

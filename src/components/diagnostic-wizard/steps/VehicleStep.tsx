@@ -4,6 +4,7 @@ import { Loader2, ArrowRight, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { VehicleData } from "../DiagnosticWizard";
 import { getAnonSessionId } from "@/lib/anonSession";
+import { isTestTraffic } from "@/lib/analytics";
 
 interface Props {
   onNext: (vehicle: VehicleData, sessionId: string) => void;
@@ -102,7 +103,7 @@ export default function VehicleStep({ onNext }: Props) {
       // Create diagnostic session
       const { error: sErr } = await supabase
         .from("diagnostic_sessions")
-        .insert({ id: sessionId, vehicle_id: vehicleId, status: "intake", anon_session_id: anonSessionId, ...(userId ? { user_id: userId } : {}) });
+        .insert({ id: sessionId, vehicle_id: vehicleId, status: "intake", anon_session_id: anonSessionId, is_test_traffic: isTestTraffic(), ...(userId ? { user_id: userId } : {}) });
       if (sErr) throw sErr;
 
       onNext({ year: y, make: make.trim(), model: model.trim(), mileage: m, vin: vin.trim() ? vin.trim().toUpperCase() : undefined }, sessionId);

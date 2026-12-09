@@ -149,13 +149,9 @@ export default function DiagnosticWizard() {
     // (handled below via diagnosis effect)
   }, [step, sessionId]);
 
-  // Funnel event of record: the assessment starts when the wizard opens.
-  const startedLogged = useRef(false);
-  useEffect(() => {
-    if (startedLogged.current) return;
-    startedLogged.current = true;
-    trackPlausibleEvent("assessment_started");
-  }, []);
+  // The assessment starts when the vehicle step is submitted and the session is
+  // created; the start event fires exactly once per session.
+  const startedSessionRef = useRef<string | null>(null);
 
   // Track step 4 when diagnosis result is set
   const diagnosisLogged = useRef(false);
@@ -202,6 +198,10 @@ export default function DiagnosticWizard() {
         {step === "vehicle" && (
           <VehicleStep
             onNext={(v, sid) => {
+              if (startedSessionRef.current !== sid) {
+                trackPlausibleEvent("assessment_started");
+                startedSessionRef.current = sid;
+              }
               setVehicle(v);
               setSessionId(sid);
               setStep("symptoms");

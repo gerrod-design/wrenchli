@@ -810,6 +810,7 @@ export type Database = {
           anon_session_id: string | null
           created_at: string | null
           id: string
+          is_test_traffic: boolean
           shop_share_consent: boolean
           shop_share_consented_at: string | null
           status: Database["public"]["Enums"]["session_status"] | null
@@ -821,6 +822,7 @@ export type Database = {
           anon_session_id?: string | null
           created_at?: string | null
           id?: string
+          is_test_traffic?: boolean
           shop_share_consent?: boolean
           shop_share_consented_at?: string | null
           status?: Database["public"]["Enums"]["session_status"] | null
@@ -832,6 +834,7 @@ export type Database = {
           anon_session_id?: string | null
           created_at?: string | null
           id?: string
+          is_test_traffic?: boolean
           shop_share_consent?: boolean
           shop_share_consented_at?: string | null
           status?: Database["public"]["Enums"]["session_status"] | null

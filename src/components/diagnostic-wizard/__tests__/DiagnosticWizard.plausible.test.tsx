@@ -85,12 +85,22 @@ beforeEach(() => {
 });
 
 describe("DiagnosticWizard funnel events", () => {
-  it("fires assessment_started exactly once when the wizard opens", () => {
+  it("fires nothing when the wizard opens", () => {
     render(
       <MemoryRouter>
         <DiagnosticWizard />
       </MemoryRouter>
     );
+    expect(plausibleSpy).not.toHaveBeenCalled();
+  });
+
+  it("fires assessment_started exactly once when the vehicle step is submitted", () => {
+    render(
+      <MemoryRouter>
+        <DiagnosticWizard />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByText("vehicle-next"));
     // Called with the event name only — no props.
     expect(plausibleSpy.mock.calls).toEqual([["assessment_started"]]);
   });

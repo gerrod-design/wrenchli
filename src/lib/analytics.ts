@@ -97,9 +97,21 @@ function sanitizePlausibleProps(props?: Record<string, unknown>): Record<string,
  * stays inert until the wrenchli.net account is activated). Never throws:
  * analytics must not break the product.
  */
+export const TEST_TRAFFIC_STORAGE_KEY = "wl_test_traffic";
+
+export function isTestTraffic(): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    return window.sessionStorage.getItem(TEST_TRAFFIC_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function trackPlausibleEvent(name: PlausibleEventName, props?: PlausibleProps): void {
   try {
     if (typeof window === "undefined") return;
+    if (isTestTraffic()) return;
     if (typeof window.plausible !== "function") return;
     const clean = sanitizePlausibleProps(props);
     window.plausible(name, clean ? { props: clean } : undefined);
