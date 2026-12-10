@@ -5,7 +5,7 @@ export default function Terms() {
     <>
       <SEO
         title="Terms of Service"
-        description="Read Wrenchli's Terms of Service governing your use of our vehicle repair assessment and shop-matching platform."
+        description="Read Wrenchli's Terms of Service governing your use of the Wrenchli driver awareness platform: clear facts before repairs, and referrals to partner repair shops."
         path="/terms"
       />
       <main className="min-h-screen bg-background py-16 md:py-24">

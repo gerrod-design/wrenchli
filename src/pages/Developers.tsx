@@ -929,7 +929,7 @@ export default function Developers() {
                 <span className="text-foreground break-all">/api-providers?location=48009</span>
               </div>
               <p className="text-muted-foreground mb-4">
-                Find nearby auto repair shops with smart matching. Luxury brands (BMW, Mercedes, Audi, Lexus) are automatically matched with European/luxury specialists. Filter by price tier, service type, and search radius.
+                Find nearby partner repair shops. When a luxury brand (BMW, Mercedes, Audi, Lexus) is supplied, European and luxury specialists are prioritized in the results. Filter by price tier, service type, and search radius.
               </p>
 
               <h3 className="font-semibold text-foreground mb-2">Query Parameters</h3>
