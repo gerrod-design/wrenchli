@@ -78,7 +78,7 @@ export default function Privacy() {
               <h4 className="font-heading text-base font-medium text-foreground mt-4">Information from third-party sources:</h4>
               <ul className="list-disc pl-6 space-y-1">
                 <li>Vehicle specification data decoded from your VIN using the U.S. Department of Transportation's National Highway Traffic Safety Administration (NHTSA) public API. This includes engine type, trim level, drive type, and factory configuration.</li>
-                <li>Repair confirmation data from partner repair shops when they close a repair order associated with your session (see Section 5)</li>
+                <li>Repair confirmation data from partner repair shops when they close a repair order associated with your session (see Section 6)</li>
               </ul>
 
               <h3 className="font-heading text-lg font-medium text-foreground mt-6">From Shop Partners</h3>
@@ -96,7 +96,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">3. How We Use Your Information</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">4. How We Use Your Information</h2>
 
               <h3 className="font-heading text-lg font-medium text-foreground">To Deliver Our Services</h3>
               <ul className="list-disc pl-6 space-y-1">
@@ -172,7 +172,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">4. VIN and Vehicle Data</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">5. VIN and Vehicle Data</h2>
               <p>Your Vehicle Identification Number (VIN) is used to:</p>
               <ul className="list-disc pl-6 space-y-1">
                 <li>Decode your vehicle's exact specifications via the NHTSA public API</li>
@@ -189,12 +189,12 @@ export default function Privacy() {
                 <strong>VIN sharing:</strong> Your VIN is shared with the partner shop you select, as part of the intake data that pre-populates their repair order. It is not shared with any other third party except as required by law.
               </p>
               <p>
-                <strong>VIN and repair financing:</strong> If you apply for repair financing, your VIN may be shared with our lending partner as part of the loan application. See Section 6 for details.
+                <strong>VIN and repair financing:</strong> If you apply for repair financing, your VIN may be shared with our lending partner as part of the loan application. See Section 7 for details.
               </p>
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">5. How Repair Outcome Data Flows</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">6. How Repair Outcome Data Flows</h2>
               <p>When you complete a symptom assessment and visit a partner shop, data flows in two directions:</p>
 
               <h3 className="font-heading text-lg font-medium text-foreground mt-4">Wrenchli → Shop</h3>
@@ -216,7 +216,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">6. Repair Financing</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">7. Repair Financing</h2>
               <p>If you use Wrenchli's repair financing feature:</p>
               <ul className="list-disc pl-6 space-y-1">
                 <li>Your name, contact information, vehicle information, and symptom assessment summary will be shared with Wrenchli's lending partner(s) as part of the loan application process</li>
@@ -228,7 +228,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">7. Third-Party Services We Use</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">8. Third-Party Services We Use</h2>
               <p>The following third-party services receive data in connection with Wrenchli's operation:</p>
               <div className="overflow-x-auto mt-4">
                 <table className="w-full text-sm border-collapse">
@@ -288,12 +288,12 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">8. Data Sharing and Disclosure</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">9. Data Sharing and Disclosure</h2>
               <p>We share your information only in these circumstances:</p>
               <ul className="list-disc pl-6 space-y-1">
                 <li><strong>Partner shops</strong> — when you select a shop, your intake data is shared with that shop only</li>
                 <li><strong>Lending partners</strong> — when you apply for financing, with your explicit consent</li>
-                <li><strong>Service providers</strong> — who operate Wrenchli (listed in Section 7), under data processing agreements</li>
+                <li><strong>Service providers</strong> — who operate Wrenchli (listed in Section 8), under data processing agreements</li>
                 <li><strong>Legal requirements</strong> — when required by law, court order, or to protect the rights and safety of Wrenchli and its users</li>
                 <li><strong>Business transfers</strong> — in connection with a merger, acquisition, or sale of all or substantially all of our assets, in which case your data would transfer to the acquiring entity subject to this policy</li>
               </ul>
@@ -302,7 +302,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">9. Shop Partner Data</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">10. Shop Partner Data</h2>
               <p>If you operate a repair shop and join the Wrenchli partner network:</p>
               <ul className="list-disc pl-6 space-y-1">
                 <li>Your business credentials and shop management system API keys are stored encrypted using AES-256-GCM encryption. API keys are never stored in plaintext.</li>
@@ -317,7 +317,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">10. Data Retention</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">11. Data Retention</h2>
               <p className="font-medium">Retention schedule:</p>
               <ul className="list-disc pl-6 space-y-2 mt-2">
                 <li><strong>VINs and vehicle data:</strong> retained while your account is active, deleted within 30 days of account deletion.</li>
@@ -349,7 +349,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">11. Data Security</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">12. Data Security</h2>
               <p>We implement the following security measures:</p>
               <ul className="list-disc pl-6 space-y-1">
                 <li><strong>Encryption in transit:</strong> All data transmitted between your browser and our servers uses TLS 1.2 or higher</li>
@@ -365,7 +365,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">12. Your Rights</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">13. Your Rights</h2>
               <p>Depending on your jurisdiction, you may have the right to:</p>
               <ul className="list-disc pl-6 space-y-1">
                 <li><strong>Access</strong> your personal information we hold</li>
@@ -387,7 +387,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">13. Children's Privacy</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">14. Children's Privacy</h2>
               <p>
                 Our services are not directed to individuals under 16. We do not knowingly collect personal information from children under 16. If you believe we have collected information from a child under 16, please contact us at{" "}
                 <a href="mailto:privacy@wrenchli.net" className="text-accent hover:underline font-medium">privacy@wrenchli.net</a>{" "}
@@ -396,7 +396,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">14. Changes to This Policy</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">15. Changes to This Policy</h2>
               <p>
                 We may update this Privacy Policy from time to time to reflect changes in our practices, our services, or applicable law. We will notify you of material changes by:
               </p>
@@ -410,7 +410,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">15. Your Privacy Rights</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">16. Your Privacy Rights</h2>
               <p>Michigan and Ohio residents have the following rights regarding their personal data:</p>
               <ul className="list-disc pl-6 space-y-2 mt-2">
                 <li><strong>Right to access:</strong> Request a copy of the vehicle and symptom data we have collected about you.</li>
@@ -435,7 +435,7 @@ export default function Privacy() {
             </section>
 
             <section>
-              <h2 className="font-heading text-xl font-semibold text-foreground">16. Contact Us</h2>
+              <h2 className="font-heading text-xl font-semibold text-foreground">17. Contact Us</h2>
               <p>For questions, concerns, or to exercise your privacy rights:</p>
               <p className="mt-2">
                 <strong>Wrenchli, Inc.</strong><br />

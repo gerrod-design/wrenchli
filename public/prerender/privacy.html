@@ -61,7 +61,7 @@
 <h4>Information from third-party sources:</h4>
 <ul>
 <li>Vehicle specification data decoded from your VIN using the U.S. Department of Transportation's National Highway Traffic Safety Administration (NHTSA) public API. This includes engine type, trim level, drive type, and factory configuration.</li>
-<li>Repair confirmation data from partner repair shops when they close a repair order associated with your session (see Section 5)</li>
+<li>Repair confirmation data from partner repair shops when they close a repair order associated with your session (see Section 6)</li>
 </ul>
 <h3>From Shop Partners</h3>
 <ul>
@@ -73,7 +73,7 @@
 <h3>From Anonymous Sessions</h3>
 <p>If you use Wrenchli before creating an account, we create an anonymous session to preserve your progress. This session stores your vehicle information and symptom description on our servers temporarily. If you create an account during or after your session, anonymous session data is linked to your account. If you do not create an account, anonymous session data is retained for 90 days and then deleted.</p>
 
-<h2>3. How We Use Your Information</h2>
+<h2>4. How We Use Your Information</h2>
 <h3>To Deliver Our Services</h3>
 <ul>
 <li>Perform vehicle symptom assessments and generate repair likelihood reports</li>
@@ -125,7 +125,7 @@
 <li>Monitor for unusual data access patterns</li>
 </ul>
 
-<h2>4. VIN and Vehicle Data</h2>
+<h2>5. VIN and Vehicle Data</h2>
 <p>Your Vehicle Identification Number (VIN) is used to:</p>
 <ul>
 <li>Decode your vehicle's exact specifications via the NHTSA public API</li>
@@ -135,9 +135,9 @@
 <p><strong>VIN storage:</strong> Your VIN is stored in your vehicle profile if you save a vehicle to your garage. If you do not save a vehicle, VIN is retained only for the duration of your session.</p>
 <p><strong>VIN in AI training:</strong> Your VIN is never included in AI training data. Only decoded vehicle specifications (engine type, trim category, mileage range) are used for training purposes.</p>
 <p><strong>VIN sharing:</strong> Your VIN is shared with the partner shop you select, as part of the intake data that pre-populates their repair order. It is not shared with any other third party except as required by law.</p>
-<p><strong>VIN and repair financing:</strong> If you apply for repair financing, your VIN may be shared with our lending partner as part of the loan application. See Section 6 for details.</p>
+<p><strong>VIN and repair financing:</strong> If you apply for repair financing, your VIN may be shared with our lending partner as part of the loan application. See Section 7 for details.</p>
 
-<h2>5. How Repair Outcome Data Flows</h2>
+<h2>6. How Repair Outcome Data Flows</h2>
 <p>When you complete a symptom assessment and visit a partner shop, data flows in two directions:</p>
 <h3>Wrenchli → Shop</h3>
 <p>Your name, contact information, vehicle details (including VIN if provided), symptom description, and assessment summary are sent to the shop you select. This pre-populates their repair order. The shop receives this data to prepare for your visit — it is not used for any other purpose.</p>
@@ -151,7 +151,7 @@
 </ul>
 <p>Shop-confirmed cost data is used to improve Wrenchli's cost estimate accuracy. Individual shop pricing is never shared with other shops. Aggregate cost benchmarks are anonymized by zip code and repair category.</p>
 
-<h2>6. Repair Financing</h2>
+<h2>7. Repair Financing</h2>
 <p>If you use Wrenchli's repair financing feature:</p>
 <ul>
 <li>Your name, contact information, vehicle information, and symptom assessment summary will be shared with Wrenchli's lending partner(s) as part of the loan application process</li>
@@ -161,7 +161,7 @@
 <li>Applying for financing is always optional and never required to use Wrenchli's other features</li>
 </ul>
 
-<h2>7. Third-Party Services We Use</h2>
+<h2>8. Third-Party Services We Use</h2>
 <p>The following third-party services receive data in connection with Wrenchli's operation:</p>
 <table>
 <thead>
@@ -182,19 +182,19 @@
 <p>We use cookieless visitor analytics to count visits and understand how people use Wrenchli. It does not track you across other websites, and we do not sell or share visitor data.</p>
 <p>For a complete list of subprocessors with data handling details and compliance certifications, see our <a href="/subprocessors">Subprocessors</a> page.</p>
 
-<h2>8. Data Sharing and Disclosure</h2>
+<h2>9. Data Sharing and Disclosure</h2>
 <p>We share your information only in these circumstances:</p>
 <ul>
 <li><strong>Partner shops</strong> — when you select a shop, your intake data is shared with that shop only</li>
 <li><strong>Lending partners</strong> — when you apply for financing, with your explicit consent</li>
-<li><strong>Service providers</strong> — who operate Wrenchli (listed in Section 7), under data processing agreements</li>
+<li><strong>Service providers</strong> — who operate Wrenchli (listed in Section 8), under data processing agreements</li>
 <li><strong>Legal requirements</strong> — when required by law, court order, or to protect the rights and safety of Wrenchli and its users</li>
 <li><strong>Business transfers</strong> — in connection with a merger, acquisition, or sale of all or substantially all of our assets, in which case your data would transfer to the acquiring entity subject to this policy</li>
 </ul>
 <p>We do not sell your personal information. We do not share your personal information with advertisers.</p>
 <p>Wrenchli uses affiliate links for parts recommendations. When you click an affiliate link and make a purchase, we may receive a commission. This does not affect our recommendations or the price you pay.</p>
 
-<h2>9. Shop Partner Data</h2>
+<h2>10. Shop Partner Data</h2>
 <p>If you operate a repair shop and join the Wrenchli partner network:</p>
 <ul>
 <li>Your business credentials and shop management system API keys are stored encrypted using AES-256-GCM encryption. API keys are never stored in plaintext.</li>
@@ -204,7 +204,7 @@
 <li>You may request deletion of your shop account and associated data by contacting <a href="mailto:privacy@wrenchli.net">privacy@wrenchli.net</a>. Note that anonymized, aggregate data derived from your shop's confirmed outcomes may be retained in aggregate metrics even after account deletion.</li>
 </ul>
 
-<h2>10. Data Retention</h2>
+<h2>11. Data Retention</h2>
 <p><strong>Retention schedule:</strong></p>
 <ul>
 <li><strong>VINs and vehicle data:</strong> retained while your account is active, deleted within 30 days of account deletion.</li>
@@ -229,7 +229,7 @@
 </tbody>
 </table>
 
-<h2>11. Data Security</h2>
+<h2>12. Data Security</h2>
 <p>We implement the following security measures:</p>
 <ul>
 <li><strong>Encryption in transit:</strong> All data transmitted between your browser and our servers uses TLS 1.2 or higher</li>
@@ -241,7 +241,7 @@
 </ul>
 <p>No method of transmission over the Internet is 100% secure. While we implement strong security practices, we cannot guarantee absolute security and encourage you to use strong passwords and protect your account credentials.</p>
 
-<h2>12. Your Rights</h2>
+<h2>13. Your Rights</h2>
 <p>Depending on your jurisdiction, you may have the right to:</p>
 <ul>
 <li><strong>Access</strong> your personal information we hold</li>
@@ -255,10 +255,10 @@
 <p><strong>California residents (CCPA):</strong> You have the right to know what personal information is collected, to delete personal information, to opt out of the sale of personal information (we do not sell personal information), and to non-discrimination for exercising your rights.</p>
 <p>To exercise any of these rights, contact us at <a href="mailto:privacy@wrenchli.net">privacy@wrenchli.net</a>. We will respond within 45 days.</p>
 
-<h2>13. Children's Privacy</h2>
+<h2>14. Children's Privacy</h2>
 <p>Our services are not directed to individuals under 16. We do not knowingly collect personal information from children under 16. If you believe we have collected information from a child under 16, please contact us at <a href="mailto:privacy@wrenchli.net">privacy@wrenchli.net</a> immediately and we will delete it promptly.</p>
 
-<h2>14. Changes to This Policy</h2>
+<h2>15. Changes to This Policy</h2>
 <p>We may update this Privacy Policy from time to time to reflect changes in our practices, our services, or applicable law. We will notify you of material changes by:</p>
 <ul>
 <li>Posting the updated policy on this page with a revised "Last updated" date</li>
@@ -266,7 +266,7 @@
 </ul>
 <p>Your continued use of Wrenchli after a material change constitutes acceptance of the updated policy.</p>
 
-<h2>15. Your Privacy Rights</h2>
+<h2>16. Your Privacy Rights</h2>
 <p>Michigan and Ohio residents have the following rights regarding their personal data:</p>
 <ul>
 <li><strong>Right to access:</strong> Request a copy of the vehicle and symptom data we have collected about you.</li>
@@ -279,7 +279,7 @@
 <h3>Michigan Residents (MCDPA)</h3>
 <p>If we deny your privacy request, you have the right to appeal by emailing <a href="mailto:privacy@wrenchli.net">privacy@wrenchli.net</a> with subject line <strong>MCDPA Appeal</strong>. We respond to appeals within 60 days.</p>
 
-<h2>16. Contact Us</h2>
+<h2>17. Contact Us</h2>
 <p>For questions, concerns, or to exercise your privacy rights:</p>
 <p><strong>Wrenchli, Inc.</strong><br />
 Delaware Corporation<br />
