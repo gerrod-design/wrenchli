@@ -45,6 +45,11 @@ export const STATIC_PRERENDER_PATHS = [
   // advertised in the sitemap like the other public routes. Before this
   // ship the route answered 404 (outside-in problem item OI-002).
   "/financing",
+  // CES 2027 landing page (shipped Dec 10, 2026): the destination of the
+  // QR codes printed on the CES tread-depth gauge and badge card. A real
+  // public content page, rendered to static HTML and advertised in the
+  // sitemap like the other public routes.
+  "/ces",
 ] as const;
 
 /**
@@ -77,6 +82,7 @@ export const SITEMAP_SOURCE_FILES: Record<string, string[]> = {
   "/investors": ["src/pages/Investors.tsx"],
   "/vehicle-insights": ["src/pages/VehicleInsights.tsx"],
   "/financing": ["src/pages/Financing.tsx"],
+  "/ces": ["src/pages/Ces.tsx"],
 };
 
 /**

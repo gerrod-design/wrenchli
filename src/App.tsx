@@ -32,6 +32,7 @@ import About from "./pages/About";
 import PartnersJourney from "./pages/PartnersJourney";
 import FAQ from "./pages/FAQ";
 import Contact from "./pages/Contact";
+import Ces from "./pages/Ces";
 import NotFound from "./pages/NotFound";
 import Garage from "./pages/Garage";
 import VehicleRecord from "./pages/VehicleRecord";
@@ -166,6 +167,7 @@ function AnimatedRoutes() {
           <Route path="/about" element={<About />} />
           <Route path="/faq" element={<FAQ />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/ces" element={<Ces />} />
           <Route path="/garage" element={<Garage />} />
           <Route path="/garage/vehicles/:vehicleId" element={<VehicleRecord />} />
           <Route path="/garage/vehicles/:vehicleId/baseline" element={<VehicleBaseline />} />
