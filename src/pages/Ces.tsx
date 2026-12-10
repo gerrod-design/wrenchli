@@ -107,12 +107,12 @@ export default function Ces() {
             <h2 className="font-heading text-2xl font-bold md:text-4xl">Keep the conversation going</h2>
             <p className="mt-4 text-muted-foreground leading-relaxed">
               Working on mobility, marketplaces, or the future of car ownership? Want to talk partnerships or pilots?
-              Email Gerrod to set a time, during the show or after it.
+              Email us to set a time, during the show or after it.
             </p>
             <div className="mt-8">
               <Button asChild className="h-12 px-8 bg-wrenchli-trust-blue text-white hover:bg-wrenchli-trust-blue/90 font-semibold text-base">
                 <a href="mailto:gerrod@wrenchli.net">
-                  <Mail className="h-5 w-5 mr-2" /> Email Gerrod to set a time
+                  <Mail className="h-5 w-5 mr-2" /> Email us to set a time
                 </a>
               </Button>
               <p className="mt-3 text-sm text-muted-foreground">gerrod@wrenchli.net</p>
