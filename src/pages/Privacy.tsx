@@ -27,7 +27,7 @@ export default function Privacy() {
             <section>
               <h2 className="font-heading text-xl font-semibold text-foreground">1. Introduction</h2>
               <p>
-                Wrenchli, Inc. ("Wrenchli," "we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit wrenchli.net and use our services — including our vehicle symptom assessment tool, repair shop matching, and repair financing features.
+                Wrenchli, Inc. ("Wrenchli," "we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit wrenchli.net and use our services — including our vehicle symptom assessment tool, referrals to partner repair shops, and repair financing features.
               </p>
               <p>This policy covers two types of users:</p>
               <ul className="list-disc pl-6 space-y-1">
@@ -61,7 +61,7 @@ export default function Privacy() {
                 <li>Vehicle information (year, make, model, trim, mileage, VIN)</li>
                 <li>Symptom descriptions — what you report is wrong with your vehicle</li>
                 <li>Photos uploaded for visual assessment</li>
-                <li>ZIP code and location for shop matching</li>
+                <li>ZIP code and location to connect you with partner repair shops</li>
                 <li>Repair outcome information — what your mechanic actually found and charged, if you choose to report it</li>
               </ul>
 
@@ -102,7 +102,7 @@ export default function Privacy() {
               <ul className="list-disc pl-6 space-y-1">
                 <li>Perform vehicle symptom assessments and generate repair likelihood reports</li>
                 <li>Decode VIN data to improve assessment accuracy</li>
-                <li>Match you with local partner repair shops</li>
+                <li>Connect you with a partner repair shop you choose</li>
                 <li>Enable repair financing through our lending partners (with your consent)</li>
                 <li>Pre-populate repair orders at partner shops so service advisors start informed</li>
                 <li>Send maintenance reminders and recall alerts (with your consent)</li>
