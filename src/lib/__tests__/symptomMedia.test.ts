@@ -21,11 +21,11 @@ describe("symptom media stash", () => {
   it("round-trips frame paths and the audio path", () => {
     stashSymptomMedia({
       framePaths: ["chat-a.jpg", "chat-b.jpg"],
-      audioPath: "video-audio/c.wav",
+      audioPath: "chat-audio-c.wav",
     });
     expect(readStashedSymptomMedia()).toEqual({
       framePaths: ["chat-a.jpg", "chat-b.jpg"],
-      audioPath: "video-audio/c.wav",
+      audioPath: "chat-audio-c.wav",
     });
   });
 
@@ -62,12 +62,12 @@ describe("symptom media stash", () => {
 
   it("resolveSessionMedia falls back to the stash without a session", async () => {
     stashSymptomMedia({
-      framePaths: ["video-frames/a.jpg"],
-      audioPath: "video-audio/b.wav",
+      framePaths: ["chat-a.jpg"],
+      audioPath: "chat-audio-b.wav",
     });
     await expect(resolveSessionMedia(null)).resolves.toEqual({
-      framePaths: ["video-frames/a.jpg"],
-      audioPath: "video-audio/b.wav",
+      framePaths: ["chat-a.jpg"],
+      audioPath: "chat-audio-b.wav",
     });
   });
 

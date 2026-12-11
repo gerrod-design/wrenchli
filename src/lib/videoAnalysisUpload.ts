@@ -61,7 +61,10 @@ export async function uploadVideoForAnalysis(
   const uploadedUrls: string[] = [];
   const framePaths: string[] = [];
   for (const frame of frames) {
-    const path = `video-frames/${crypto.randomUUID()}.jpg`;
+    // The `chat-` prefix is required by the damage-photos bucket policies
+    // (anon/authenticated inserts only allow `chat-%` names or an owner-uid
+    // folder); a `video-frames/...` path is rejected by RLS for everyone.
+    const path = `chat-${crypto.randomUUID()}.jpg`;
     const { error } = await supabase.storage
       .from("damage-photos")
       .upload(path, frame, { contentType: "image/jpeg" });

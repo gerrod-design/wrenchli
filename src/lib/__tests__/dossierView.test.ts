@@ -62,8 +62,8 @@ describe("classifyMediaValue", () => {
 
   it("treats bucket-relative values as storage paths", () => {
     expect(classifyMediaValue("chat-abc.jpg")).toBe("path");
-    expect(classifyMediaValue("video-audio/abc.wav")).toBe("path");
-    expect(classifyMediaValue("video-frames/abc.jpg")).toBe("path");
+    expect(classifyMediaValue("chat-audio-abc.wav")).toBe("path");
+    expect(classifyMediaValue("chat-abc.jpg")).toBe("path");
   });
 
   it("treats null, empty, and blank as empty", () => {

@@ -26,12 +26,17 @@ interface StashedSymptomMedia extends SymptomMedia {
  * Upload the extracted audio clip so it survives the analysis call.
  * Best-effort: returns the storage path, or null when the upload fails
  * (the analysis itself must not fail because the clip could not be kept).
+ *
+ * The `chat-` name prefix is required, not cosmetic: the damage-photos
+ * bucket's anonymous/authenticated insert policies only allow object names
+ * matching `chat-%` (or an owner-uid folder for signed-in users). A
+ * `video-audio/...` path is rejected by RLS for every caller.
  */
 export async function uploadSymptomAudio(
   audio: Blob | File,
 ): Promise<string | null> {
   try {
-    const path = `video-audio/${crypto.randomUUID()}.wav`;
+    const path = `chat-audio-${crypto.randomUUID()}.wav`;
     const { error } = await supabase.storage
       .from("damage-photos")
       .upload(path, audio, { contentType: "audio/wav", cacheControl: "3600" });
