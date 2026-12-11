@@ -168,6 +168,7 @@ export interface VehicleSharePermissionFields {
   include_reported_history: boolean;
   include_observed_condition: boolean;
   include_baselines: boolean;
+  include_purchase_price?: boolean;
   redact_vin: boolean;
   redact_odometer: boolean;
   redact_documents: boolean;
