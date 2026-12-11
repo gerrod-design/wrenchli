@@ -26,6 +26,7 @@ import { useSharedVoiceChat } from "@/contexts/VoiceChatContext";
 import AudioWaveform from "./chatbot/AudioWaveform";
 import { extractVideoFrames, isVideoFile, MAX_VIDEO_SIZE } from "@/lib/videoFrameExtractor";
 import { extractVideoAudio } from "@/lib/videoAudioExtractor";
+import { stashSymptomMedia, uploadSymptomAudio } from "@/lib/symptomMedia";
 import { decodeVin, sanitizeVin, isValidVin, type DecodedVehicle } from "@/lib/vinDecoder";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -221,7 +222,7 @@ export default function ChatBot() {
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [input]);
 
-  const uploadPhoto = async (file: File): Promise<string | null> => {
+  const uploadPhotoWithPath = async (file: File): Promise<{ url: string; path: string } | null> => {
     if (!file.type.startsWith("image/")) { toast.error("Only image files are supported."); return null; }
     if (file.size > 10 * 1024 * 1024) { toast.error("Image must be under 10MB."); return null; }
     const ext = file.name.split(".").pop() || "jpg";
@@ -230,7 +231,12 @@ export default function ChatBot() {
     if (error) { console.error("Upload error:", error); toast.error("Failed to upload photo."); return null; }
     const { data: urlData, error: signErr } = await supabase.storage.from("damage-photos").createSignedUrl(path, 3600);
     if (signErr || !urlData?.signedUrl) { console.error("Signed URL error:", signErr); toast.error("Failed to get photo URL."); return null; }
-    return urlData.signedUrl;
+    return { url: urlData.signedUrl, path };
+  };
+
+  const uploadPhoto = async (file: File): Promise<string | null> => {
+    const result = await uploadPhotoWithPath(file);
+    return result?.url ?? null;
   };
 
   const handleFileUpload = async (files: FileList | null) => {
@@ -256,9 +262,19 @@ export default function ChatBot() {
         ]);
 
         const uploaded: string[] = [];
+        const framePaths: string[] = [];
         for (const frame of frames) {
-          const url = await uploadPhoto(frame);
-          if (url) uploaded.push(url);
+          const result = await uploadPhotoWithPath(frame);
+          if (result) {
+            uploaded.push(result.url);
+            framePaths.push(result.path);
+          }
+        }
+        // Keep the extracted audio + frame paths (P2-1) so a referral
+        // package created later in this browser can carry the recording.
+        if (framePaths.length) {
+          const audioPath = audioBlob ? await uploadSymptomAudio(audioBlob) : null;
+          stashSymptomMedia({ framePaths, audioPath });
         }
         if (uploaded.length) {
           setPendingPhotos((prev) => [...prev, ...uploaded]);

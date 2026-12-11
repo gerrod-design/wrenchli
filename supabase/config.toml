@@ -155,3 +155,9 @@ verify_jwt = false
 
 [functions.notifications-worker]
 verify_jwt = true
+
+[functions.dossier-share-view]
+verify_jwt = false
+
+[functions.referral-media-sign]
+verify_jwt = false

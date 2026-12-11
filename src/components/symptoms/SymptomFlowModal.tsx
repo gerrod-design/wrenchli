@@ -7,7 +7,12 @@ import { SenseQuestionsStep } from './SenseQuestionsStep';
 import { DirectedVideoPrompt } from './DirectedVideoPrompt';
 import { SymptomResults } from './SymptomResults';
 import VideoCapture from '@/components/capture/VideoCapture';
-import { uploadSymptomVideo, submitSymptomBundle } from '@/lib/symptomUpload';
+import {
+  uploadSymptomVideo,
+  submitSymptomBundle,
+  type SymptomUploadResult,
+} from '@/lib/symptomUpload';
+import { persistSymptomMediaToSession } from '@/lib/symptomMedia';
 import { generatePrimerPrompt } from '@/lib/symptomBundleBuilder';
 import { Button } from '@/components/ui/button';
 
@@ -27,9 +32,16 @@ interface SymptomFlowModalProps {
   open: boolean;
   onClose: () => void;
   onResult: (result: SymptomAnalysisResponse, bundle: SenseBundle) => void;
+  /**
+   * When the caller has a diagnostic session, the captured media paths are
+   * written onto it (P2-1) so they survive to package creation. Optional:
+   * the upload layer also stashes the paths in this browser as the bridge
+   * for flows without a session.
+   */
+  sessionId?: string | null;
 }
 
-export function SymptomFlowModal({ open, onClose, onResult }: SymptomFlowModalProps) {
+export function SymptomFlowModal({ open, onClose, onResult, sessionId }: SymptomFlowModalProps) {
   const [step, setStep] = useState<FlowStep>('primer');
   const [path, setPath] = useState<FlowPath>('fallback');
   const [primer, setPrimer] = useState<SenseType | null>(null);
@@ -64,6 +76,13 @@ export function SymptomFlowModal({ open, onClose, onResult }: SymptomFlowModalPr
     setStep('uploading');
     try {
       const analysisResult = await call();
+      // Persist the captured media onto the session when there is one
+      // (best-effort; the browser stash set by the upload layer is the
+      // fallback). Bundle-only submissions carry no media.
+      const media = (analysisResult as SymptomUploadResult).media;
+      if (media && sessionId) {
+        void persistSymptomMediaToSession(sessionId, media);
+      }
       setResult(analysisResult);
       setStep('results');
       onResult(analysisResult, submittedBundle);

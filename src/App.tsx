@@ -79,6 +79,7 @@ import ResetPassword from "./pages/ResetPassword";
 import RepairGuide, { RepairGuidesIndex } from "./pages/RepairGuide";
 import ReferralPackage from "./pages/ReferralPackage";
 import SharedGarage from "./pages/SharedGarage";
+import SharedDossier from "./pages/SharedDossier";
 import FindNearbyShops from "./pages/FindNearbyShops";
 import DesignPreview from "./pages/DesignPreview";
 import ForShopsPreview from "./pages/ForShopsPreview";
@@ -216,6 +217,7 @@ function AnimatedRoutes() {
           <Route path="/repairs/:slug" element={<RepairGuide />} />
           <Route path="/referral/:token" element={<ReferralPackage />} />
           <Route path="/share/garage/:token" element={<SharedGarage />} />
+          <Route path="/share/dossier/:token" element={<SharedDossier />} />
           <Route path="/find-nearby-shops" element={<FindNearbyShops />} />
           {/* Paused 2026-09-17: experimental agent booking flow with shop selection — not offered */}
           <Route path="/agent-diagnosis" element={<PreserveNavigate to="/" />} />

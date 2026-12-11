@@ -220,6 +220,93 @@ async function resolveOwnerUserId(req: Request): Promise<string | null> {
   return ownerUserId;
 }
 
+// Capture-first Garage attach (decided Dec 11, 2026): a completed assessment
+// creates (or attaches to) the vehicle's Garage record as it goes, so the
+// owner is never required to add the vehicle to the Garage first. Matching
+// mirrors the client claim rule (handoffLink.snapshotVehicleMatches): exact
+// year/make/model, and when the snapshot carries a VIN the Garage vehicle
+// must carry the same VIN. Exactly one match links; no match creates the
+// record; ambiguity links nothing. Best-effort: any failure returns null and
+// the handoff still saves unlinked.
+async function resolveOrCreateGarageVehicle(
+  // deno-lint-ignore no-explicit-any
+  serviceClient: any,
+  ownerUserId: string,
+  vehicle: Record<string, unknown>,
+): Promise<string | null> {
+  try {
+    const year = vehicle.year;
+    const make = typeof vehicle.make === "string" ? vehicle.make.trim() : "";
+    const model = typeof vehicle.model === "string" ? vehicle.model.trim() : "";
+    if (!Number.isInteger(year) || !make || !model) return null;
+
+    const snapshotVin =
+      typeof vehicle.vin === "string" ? vehicle.vin.trim().toUpperCase() : "";
+
+    const { data: owned, error: ownedError } = await serviceClient
+      .from("user_vehicles")
+      .select("id, year, make, model, vin")
+      .eq("user_id", ownerUserId);
+    if (ownedError || !Array.isArray(owned)) return null;
+
+    const matches = owned.filter((v: Record<string, unknown>) => {
+      if (v.year !== year) return false;
+      if (
+        typeof v.make !== "string" ||
+        v.make.trim().toLowerCase() !== make.toLowerCase()
+      ) return false;
+      if (
+        typeof v.model !== "string" ||
+        v.model.trim().toLowerCase() !== model.toLowerCase()
+      ) return false;
+      if (snapshotVin) {
+        const vehicleVin =
+          typeof v.vin === "string" ? v.vin.trim().toUpperCase() : "";
+        if (!vehicleVin || vehicleVin !== snapshotVin) return false;
+      }
+      return true;
+    });
+
+    if (matches.length === 1) return matches[0].id as string;
+    if (matches.length > 1) return null;
+
+    const { data: created, error: createError } = await serviceClient
+      .from("user_vehicles")
+      .insert({
+        user_id: ownerUserId,
+        year,
+        make,
+        model,
+        trim: typeof vehicle.trim === "string" && vehicle.trim.trim() ? vehicle.trim.trim() : null,
+        vin: snapshotVin || null,
+        profile_provenance: { source: "assessment_capture" },
+      })
+      .select("id")
+      .single();
+    if (createError || !created) return null;
+
+    const mileage = vehicle.mileage;
+    if (isFiniteNumber(mileage) && mileage > 0) {
+      await serviceClient.from("vehicle_mileage_readings").insert({
+        vehicle_id: created.id,
+        owner_user_id: ownerUserId,
+        odometer_value: mileage,
+        odometer_miles: mileage,
+        unit: "mi",
+        reading_date: new Date().toISOString().slice(0, 10),
+        source: "owner_reported",
+        source_detail: "Mileage reported during the assessment",
+        layer: "reported",
+        status: "current",
+      });
+    }
+
+    return created.id as string;
+  } catch {
+    return null;
+  }
+}
+
 serve(async (req: Request) => {
   const corsResponse = handleCorsOptions(req);
   if (corsResponse) return corsResponse;
@@ -388,6 +475,19 @@ serve(async (req: Request) => {
       if (!vinConflict) {
         stampedVehicleId = stampVehicle.id;
       }
+    }
+  }
+
+  // Capture-first: with no explicit stamp, attach the handoff to the owner's
+  // Garage record for this vehicle, creating the record when it is missing.
+  if (ownerUserId && !stampedVehicleId) {
+    const snapshotVehicle = isPlainObject(rebuilt.vehicle) ? rebuilt.vehicle : null;
+    if (snapshotVehicle) {
+      stampedVehicleId = await resolveOrCreateGarageVehicle(
+        serviceClient,
+        ownerUserId,
+        snapshotVehicle,
+      );
     }
   }
 

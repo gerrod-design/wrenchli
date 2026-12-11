@@ -8,6 +8,7 @@ import { trackAdClick } from "@/lib/adClickTracker";
 import AffiliateDisclosure from "@/components/AffiliateDisclosure";
 import DIYOutcomePrompt from "./DIYOutcomePrompt";
 import ShareWithShopButton from "@/components/ShareWithShopButton";
+import { useSessionMedia } from "@/hooks/useSessionMedia";
 import SaveAssessmentPrompt from "@/components/diagnosis/SaveAssessmentPrompt";
 import RecallEmailCapture from "@/components/diagnosis/RecallEmailCapture";
 import AssessmentDisclaimer from "@/components/diagnosis/AssessmentDisclaimer";
@@ -21,6 +22,9 @@ interface Props {
 }
 
 export default function RecommendationStep({ recommendation, diagnosis, vehicle, sessionId, onRestart }: Props) {
+  // Symptom-video media captured for this session (P2-1): carried into the
+  // referral package so the shop gets the recording, not just the text.
+  const sessionMedia = useSessionMedia(sessionId);
   const diyEligible = showDIY(diagnosis.urgency, diagnosis.possible_causes);
   const topDIYCause = diyEligible
     ? diagnosis.possible_causes.find(
@@ -186,6 +190,8 @@ export default function RecommendationStep({ recommendation, diagnosis, vehicle,
         vin={vehicle.vin ?? null}
         estimatedCostLow={diagnosis.possible_causes[0]?.estimated_cost_low ?? null}
         estimatedCostHigh={diagnosis.possible_causes[0]?.estimated_cost_high ?? null}
+        videoFrameUrls={sessionMedia?.framePaths}
+        audioClipUrl={sessionMedia?.audioPath ?? undefined}
       />
 
       {/* Mobile inspection — Mobility Brief 2. Same assessment,
@@ -208,6 +214,8 @@ export default function RecommendationStep({ recommendation, diagnosis, vehicle,
         vin={vehicle.vin ?? null}
         estimatedCostLow={diagnosis.possible_causes[0]?.estimated_cost_low ?? null}
         estimatedCostHigh={diagnosis.possible_causes[0]?.estimated_cost_high ?? null}
+        videoFrameUrls={sessionMedia?.framePaths}
+        audioClipUrl={sessionMedia?.audioPath ?? undefined}
       />
 
       {/* Parts needed */}

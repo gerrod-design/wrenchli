@@ -1,7 +1,20 @@
 import { extractVideoFrames } from '@/lib/videoFrameExtractor';
 import { extractVideoAudio } from '@/lib/videoAudioExtractor';
 import { supabase } from '@/integrations/supabase/client';
+import {
+  stashSymptomMedia,
+  uploadSymptomAudio,
+  type SymptomMedia,
+} from '@/lib/symptomMedia';
 import type { SenseBundle, SymptomAnalysisResponse } from '@/types/symptom';
+
+export interface SymptomUploadResult extends SymptomAnalysisResponse {
+  /**
+   * Storage paths of the kept frames + audio clip (P2-1). Paths, not URLs:
+   * signed URLs are minted fresh when a shop views the package or dossier.
+   */
+  media: SymptomMedia;
+}
 
 interface UploadSymptomVideoArgs {
   videoFile: File;
@@ -42,7 +55,7 @@ async function postSymptomAnalysis(
 export async function uploadSymptomVideo({
   videoFile,
   bundle,
-}: UploadSymptomVideoArgs): Promise<SymptomAnalysisResponse> {
+}: UploadSymptomVideoArgs): Promise<SymptomUploadResult> {
   try {
     // Step 1: Extract frames
     const frames = await extractVideoFrames(videoFile, 4);
@@ -50,8 +63,12 @@ export async function uploadSymptomVideo({
     // Step 2: Extract audio
     const audioFile = await extractVideoAudio(videoFile);
 
-    // Step 3: Upload frames to Supabase storage and get signed URLs
+    // Step 3: Upload frames to Supabase storage and get signed URLs.
+    // The storage PATHS are kept (P2-1): they are what the session, the
+    // referral package, and the shop dossier carry. The signed URLs below
+    // exist only for this one analysis call.
     const frameUrls: string[] = [];
+    const framePaths: string[] = [];
 
     for (const frame of frames) {
       const frameUuid = crypto.randomUUID();
@@ -69,6 +86,8 @@ export async function uploadSymptomVideo({
         throw new Error(`Failed to upload frame: ${uploadError.message}`);
       }
 
+      framePaths.push(fileName);
+
       // Create signed URL
       const { data: signedUrlData, error: signedUrlError } = await supabase.storage
         .from('damage-photos')
@@ -80,6 +99,13 @@ export async function uploadSymptomVideo({
 
       frameUrls.push(signedUrlData.signedUrl);
     }
+
+    // Step 3b: Keep the audio clip in storage too (best-effort), so the shop
+    // can hear the concern, not just read about it.
+    const audioPath = audioFile ? await uploadSymptomAudio(audioFile) : null;
+
+    const media: SymptomMedia = { framePaths, audioPath };
+    stashSymptomMedia(media);
 
     // Step 4: Build FormData
     const formData = new FormData();
@@ -97,7 +123,8 @@ export async function uploadSymptomVideo({
     formData.append('sense_bundle', JSON.stringify(bundle));
 
     // Step 5: POST to edge function
-    return await postSymptomAnalysis(formData);
+    const result = await postSymptomAnalysis(formData);
+    return { ...result, media };
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to upload symptom video: ${error.message}`);

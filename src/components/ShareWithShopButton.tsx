@@ -12,6 +12,7 @@ import {
   type TransportMode,
 } from "@/lib/referralTransport";
 import { INSPECTION_PRIVACY_DISCLOSURE } from "@/config/inspection";
+import { createDossierShare } from "@/lib/dossierShare";
 
 interface ShareWithShopProps {
   diagnosisTitle: string;
@@ -30,6 +31,12 @@ interface ShareWithShopProps {
   metroArea?: string | null;
   zipCode?: string | null;
   photoUrls?: string[];
+  /**
+   * P2-1: symptom-video media. Values are STORAGE PATHS in the private
+   * damage-photos bucket (durable), not signed URLs. They are written to
+   * referral_packages as-is; the shop views mint fresh signed URLs at view
+   * time (referral-media-sign / dossier-share-view).
+   */
   audioClipUrl?: string | null;
   videoFrameUrls?: string[];
   chatSummary?: string | null;
@@ -84,6 +91,10 @@ const MAX_PILOT_SHOPS = 3;
 export default function ShareWithShopButton(props: ShareWithShopProps) {
   const [loading, setLoading] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  // P2-1: the shop dossier link for the created package (Garage record +
+  // recording + assessment in one no-login view), when the package's
+  // session is linked to a Garage vehicle.
+  const [dossierUrl, setDossierUrl] = useState<string | null>(null);
   const [addressedNote, setAddressedNote] = useState<string | null>(null);
 
   // Pilot shop picker state
@@ -286,6 +297,14 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
       const pkg = await createPackage(user.id);
       const url = `${window.location.origin}/referral/${pkg.token}`;
       setShareUrl(url);
+      setDossierUrl(
+        await createDossierShare({
+          userId: user.id,
+          packageId: pkg.id,
+          sessionId: props.sessionId,
+          origin: window.location.origin,
+        })
+      );
       await finishShare(url);
     } catch (e) {
       console.error("Share error:", e);
@@ -367,6 +386,14 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
 
       const url = `${window.location.origin}/referral/${pkg.token}`;
       setShareUrl(url);
+      setDossierUrl(
+        await createDossierShare({
+          userId: user.id,
+          packageId: pkg.id,
+          sessionId: props.sessionId,
+          origin: window.location.origin,
+        })
+      );
 
       if (referralError) {
         console.error("Addressed referral insert failed:", referralError);
@@ -404,6 +431,12 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
     toast.success("Link copied!");
   };
 
+  const copyDossierLink = async () => {
+    if (!dossierUrl) return;
+    await navigator.clipboard.writeText(dossierUrl);
+    toast.success("Dossier link copied!");
+  };
+
   if (shareUrl) {
     return (
       <div className={`rounded-xl border border-accent/30 bg-accent/5 p-4 space-y-3 ${props.className || ""}`}>
@@ -439,6 +472,32 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
             </a>
           </Button>
         </div>
+        {dossierUrl && (
+          <div className="space-y-2 border-t border-accent/20 pt-3">
+            <p className="text-xs text-muted-foreground">
+              <span className="font-semibold text-foreground">Send this link to the shop:</span>{" "}
+              one page with the car&rsquo;s Garage record, your recording
+              (frames and sound), and the assessment. No login needed. The
+              link expires in 30 days.
+            </p>
+            <div className="flex gap-2">
+              <input
+                readOnly
+                value={dossierUrl}
+                aria-label="Shop dossier link"
+                className="flex-1 h-9 rounded-md border border-border bg-muted/50 px-3 text-xs font-mono truncate"
+              />
+              <Button size="sm" variant="outline" onClick={copyDossierLink}>
+                <Copy className="h-3.5 w-3.5" />
+              </Button>
+              <Button size="sm" variant="outline" asChild>
+                <a href={dossierUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </Button>
+            </div>
+          </div>
+        )}
         {props.pilot && !isInspection && (
           <TransportationPanel
             shop={shops?.find((s) => s.id === selectedShopIds[0]) ?? null}

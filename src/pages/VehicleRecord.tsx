@@ -17,6 +17,7 @@ import JourneyPlanSection from "@/components/garage/JourneyPlanSection";
 import { VehicleRecordProvider, useVehicleRecordContext } from "@/contexts/VehicleRecordContext";
 import VehicleAssessmentsSection from "@/components/garage/VehicleAssessmentsSection";
 import ShareWithShopButton from "@/components/ShareWithShopButton";
+import { useSessionMedia } from "@/hooks/useSessionMedia";
 import OwnerReferralStatus from "@/components/OwnerReferralStatus";
 import ScanReportsSection from "@/components/garage/ScanReportsSection";
 import type { HandoffSnapshot } from "@/lib/handoff";
@@ -179,6 +180,10 @@ function VehicleRecordView({ vehicleId }: { vehicleId?: string }) {
   const [linkedAssessments, setLinkedAssessments] = useState<
     Array<{ id: string; snapshot: HandoffSnapshot; sessionId: string | null }>
   >([]);
+
+  // Symptom-video media for the newest linked assessment (P2-1): carried
+  // into a package created from this page so the shop gets the recording.
+  const linkedSessionMedia = useSessionMedia(linkedAssessments[0]?.sessionId);
   
   useEffect(() => {
     let cancelled = false;
@@ -475,6 +480,8 @@ function VehicleRecordView({ vehicleId }: { vehicleId?: string }) {
                 vin={linkedAssessments[0].snapshot.vehicle.vin ?? vehicle.vin ?? null}
                 estimatedCostLow={linkedAssessments[0].snapshot.assessment.cost_range?.low ?? null}
                 estimatedCostHigh={linkedAssessments[0].snapshot.assessment.cost_range?.high ?? null}
+                videoFrameUrls={linkedSessionMedia?.framePaths}
+                audioClipUrl={linkedSessionMedia?.audioPath ?? undefined}
               />
               <div className="mt-4">
                 <ShareWithShopButton
@@ -494,6 +501,8 @@ function VehicleRecordView({ vehicleId }: { vehicleId?: string }) {
                   vin={linkedAssessments[0].snapshot.vehicle.vin ?? vehicle.vin ?? null}
                   estimatedCostLow={linkedAssessments[0].snapshot.assessment.cost_range?.low ?? null}
                   estimatedCostHigh={linkedAssessments[0].snapshot.assessment.cost_range?.high ?? null}
+                  videoFrameUrls={linkedSessionMedia?.framePaths}
+                  audioClipUrl={linkedSessionMedia?.audioPath ?? undefined}
                 />
               </div>
             </CardContent>

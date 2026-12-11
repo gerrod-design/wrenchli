@@ -347,7 +347,37 @@ export default function ReferralPackage() {
     const { data: pkg, error: err } = await supabase
       .rpc("get_referral_package_by_token", { p_token: token });
     if (err || !pkg) return null;
-    return pkg as any as ReferralData;
+    const referral = pkg as any as ReferralData;
+    // P2-1: new packages store storage PATHS for video frames + audio
+    // (durable), not signed URLs. Resolve them to fresh playable URLs via
+    // the token-checked signing function. Legacy full URLs pass through.
+    const isPath = (v: string | null | undefined): v is string =>
+      typeof v === "string" && v.trim() !== "" && !/^https?:\/\//i.test(v);
+    const frames = referral.video_frame_urls ?? [];
+    if (frames.some(isPath) || isPath(referral.audio_clip_url)) {
+      let resolved = false;
+      try {
+        const { data: signed } = await supabase.functions.invoke(
+          "referral-media-sign",
+          { body: { token } },
+        );
+        if (signed?.status === "ok") {
+          referral.video_frame_urls = (signed.frame_urls ?? []) as string[];
+          referral.audio_clip_url = (signed.audio_url ?? null) as
+            | string
+            | null;
+          resolved = true;
+        }
+      } catch {
+        // Handled below: unresolvable paths are dropped so the page never
+        // renders a broken player; the rest of the package still loads.
+      }
+      if (!resolved) {
+        referral.video_frame_urls = frames.filter((f) => !isPath(f));
+        if (isPath(referral.audio_clip_url)) referral.audio_clip_url = null;
+      }
+    }
+    return referral;
   };
 
   useEffect(() => {

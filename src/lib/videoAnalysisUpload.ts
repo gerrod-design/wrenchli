@@ -5,6 +5,10 @@ import {
   MAX_VIDEO_SIZE,
 } from "@/lib/videoFrameExtractor";
 import { extractVideoAudio } from "@/lib/videoAudioExtractor";
+import {
+  stashSymptomMedia,
+  uploadSymptomAudio,
+} from "@/lib/symptomMedia";
 
 export interface VideoAnalysisResult {
   /** The assessment text from the analysis service. */
@@ -12,6 +16,10 @@ export interface VideoAnalysisResult {
   /** Whether the service detected usable audio (authoritative server-side check). */
   hasAudio: boolean;
   frameCount: number;
+  /** Storage paths of the kept frames (P2-1) — paths, not signed URLs. */
+  framePaths: string[];
+  /** Storage path of the kept audio clip, when one was extracted + stored. */
+  audioPath: string | null;
 }
 
 /**
@@ -51,6 +59,7 @@ export async function uploadVideoForAnalysis(
   }
 
   const uploadedUrls: string[] = [];
+  const framePaths: string[] = [];
   for (const frame of frames) {
     const path = `video-frames/${crypto.randomUUID()}.jpg`;
     const { error } = await supabase.storage
@@ -60,6 +69,7 @@ export async function uploadVideoForAnalysis(
       console.error("[video upload] frame upload failed:", error);
       throw new Error("The upload was interrupted. Your recording is kept — please try again.");
     }
+    framePaths.push(path);
     const { data: urlData, error: signErr } = await supabase.storage
       .from("damage-photos")
       .createSignedUrl(path, 3600);
@@ -69,6 +79,11 @@ export async function uploadVideoForAnalysis(
     }
     uploadedUrls.push(urlData.signedUrl);
   }
+
+  // Keep the audio clip in storage too (best-effort, P2-1) and stash the
+  // media paths in this browser so a later package can carry them.
+  const audioPath = audioBlob ? await uploadSymptomAudio(audioBlob) : null;
+  stashSymptomMedia({ framePaths, audioPath });
 
   const formData = new FormData();
   formData.append("frame_urls", JSON.stringify(uploadedUrls));
@@ -117,5 +132,7 @@ export async function uploadVideoForAnalysis(
     analysis: data.analysis as string,
     hasAudio: Boolean(data.has_audio),
     frameCount: Number(data.frame_count) || uploadedUrls.length,
+    framePaths,
+    audioPath,
   };
 }
