@@ -98,7 +98,7 @@ export interface DossierTimelineView {
 export interface DossierPackageRow {
   diagnosis_title: string | null;
   diagnosis_code: string | null;
-  urgency_level: string | null;
+  diagnosis_urgency: string | null;
   diagnosis_details: unknown;
   estimated_cost_low: number | null;
   estimated_cost_high: number | null;
@@ -203,7 +203,7 @@ export function buildDossierPayload(input: {
   const assessment: DossierAssessmentView = {
     concern: pkg.diagnosis_title,
     diagnosis_code: pkg.diagnosis_code,
-    urgency: pkg.urgency_level,
+    urgency: pkg.diagnosis_urgency,
     possible_causes: extractCauses(pkg.diagnosis_details),
     estimated_cost_low: pkg.estimated_cost_low,
     estimated_cost_high: pkg.estimated_cost_high,

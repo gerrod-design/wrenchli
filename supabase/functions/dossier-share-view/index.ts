@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
     const { data: pkg, error: pkgError } = await supabase
       .from("referral_packages")
       .select(
-        "diagnosis_title, diagnosis_code, urgency_level, diagnosis_details, " +
+        "diagnosis_title, diagnosis_code, diagnosis_urgency, diagnosis_details, " +
           "estimated_cost_low, estimated_cost_high, customer_notes, chat_summary, " +
           "created_at, video_frame_urls, audio_clip_url",
       )

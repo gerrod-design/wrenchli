@@ -78,7 +78,7 @@ function pkg(overrides: Partial<DossierPackageRow> = {}): DossierPackageRow {
   return {
     diagnosis_title: "Grinding noise when braking",
     diagnosis_code: null,
-    urgency_level: "soon",
+    diagnosis_urgency: "soon",
     diagnosis_details: {
       possible_causes: [
         { name: "Worn brake pads", probability: 0.72 },
