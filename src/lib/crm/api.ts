@@ -4,6 +4,7 @@
 // access row, every query returns nothing.
 
 import { supabase } from "@/integrations/supabase/client";
+import type { PrepareBrief, PrepareRequest } from "./prepareBrief";
 import type {
   BoardCardField,
   BoardPreferences,
@@ -29,6 +30,7 @@ import type {
   ValuationGoal,
   OutreachDraft,
   PreCallPlan,
+  PrepNote,
   RecommendationLog,
   ShopReviewSnapshot,
   StepChangeRequest,
@@ -492,6 +494,47 @@ export async function savePreCallPlan(
     .single();
   if (error) throw error;
   return data as PreCallPlan;
+}
+
+export async function fetchPrepNotes(shopId: string): Promise<PrepNote[]> {
+  const { data, error } = await crm()
+    .from("prep_notes")
+    .select("*")
+    .eq("shop_id", shopId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as PrepNote[];
+}
+
+export async function createPrepNote(
+  values: Partial<PrepNote>
+): Promise<PrepNote> {
+  const { data, error } = await crm()
+    .from("prep_notes")
+    .insert(values)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as PrepNote;
+}
+
+/**
+ * Ask the crm-prepare edge function to turn an assembled PrepareRequest
+ * (lib/crm/prepareBrief.ts) into a brief. The function verifies the
+ * caller's crm.access row server-side before it calls the model.
+ */
+export async function generatePrepBrief(
+  request: PrepareRequest
+): Promise<{ brief: PrepareBrief; model: string }> {
+  const { data, error } = await supabase.functions.invoke("crm-prepare", {
+    body: request as unknown as Record<string, unknown>,
+  });
+  if (error) throw error;
+  const payload = data as { brief?: PrepareBrief; model?: string } | null;
+  if (!payload?.brief) {
+    throw new Error("The prepare function returned no brief.");
+  }
+  return { brief: payload.brief, model: payload.model ?? "unknown" };
 }
 
 export async function fetchOutreachDrafts(

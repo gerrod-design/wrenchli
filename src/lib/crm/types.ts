@@ -276,6 +276,20 @@ export interface SavedView {
   updated_at: string;
 }
 
+/** A generated Prepare brief saved back onto the shop profile. */
+export interface PrepNote {
+  id: string;
+  shop_id: string;
+  pursuit_id: string | null;
+  /** The brief JSON, shaped by lib/crm/prepareBrief.ts PrepareBrief. */
+  brief: Record<string, unknown>;
+  /** What was and was not pulled for this brief (PrepareCoverage). */
+  coverage: Record<string, unknown> | null;
+  model: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
 /** The recommended next move and supporting reasoning for a pursuit call. */
 export interface PreCallPlan {
   id: string;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Check, Loader2, Plus } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Plus, Sparkles } from "lucide-react";
 import {
   approveStepChange,
   createReviewSnapshot,
@@ -58,6 +58,7 @@ import { useCrmAccess } from "./CrmGuard";
 import { usePulseDataLoading } from "./CrmLayout";
 import { FreshnessBadge, StepChip } from "./CrmBoard";
 import { PreCallPlanSection } from "./PreCallPlanSection";
+import { PrepareSection } from "./PrepareSection";
 import OperatingCapacityPanel from "./OperatingCapacityPanel";
 import { OutreachDraftSection } from "./OutreachDraftSection";
 import { TimelineSection } from "./TimelineSection";
@@ -219,6 +220,21 @@ export default function CrmShop() {
             />
           </div>
         )}
+        <div className="mt-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              document
+                .getElementById("crm-prepare")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+          >
+            <Sparkles className="h-4 w-4" />
+            <span className="ml-1.5">Prepare for the call</span>
+          </Button>
+        </div>
         <div className="flex gap-2 mt-2 flex-wrap">
           <Badge variant="secondary">{kindLabel(shop.kind)}</Badge>
           {shop.segment && segmentLabel(shop.segment) !== kindLabel(shop.kind) && (
@@ -261,6 +277,16 @@ export default function CrmShop() {
         </div>
       ))}
       {canWrite && <NewPursuit shop={shop} canWrite={canWrite} onSaved={load} setError={setError} />}
+
+      <PrepareSection
+        shop={shop}
+        pursuits={pursuits}
+        tasks={tasks}
+        touches={touches}
+        reviewSnapshots={reviewSnapshots}
+        canWrite={canWrite}
+        setError={setError}
+      />
 
       <OutcomesSection
         shop={shop}
