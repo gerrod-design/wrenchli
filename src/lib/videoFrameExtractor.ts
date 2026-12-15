@@ -3,6 +3,8 @@
  * <video> + <canvas> APIs. Returns frames as JPEG File objects.
  */
 
+import { resolveRealDuration } from "@/lib/videoValidation";
+
 const MAX_FRAMES = 4;
 const FRAME_WIDTH = 1280; // max dimension to keep file sizes small
 
@@ -125,7 +127,7 @@ export async function extractVideoFrames(
 ): Promise<File[]> {
   const count = Math.min(numFrames, MAX_FRAMES);
   const video = await loadVideo(file);
-  const metaDuration = video.duration;
+  const metaDuration = await resolveRealDuration(video);
   const metaUnreliable = !Number.isFinite(metaDuration) || metaDuration < 0.5;
 
   // Trust a stopwatch-measured recording length over broken file metadata —

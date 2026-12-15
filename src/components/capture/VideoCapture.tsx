@@ -130,7 +130,9 @@ export default function VideoCapture({
     setValidating(true);
     setFailure(null);
     const file = blobToVideoFile(recorder.recordedBlob, recorder.recordedMimeType);
-    const result = await validateVideoFile(file);
+    const result = await validateVideoFile(file, undefined, {
+      fallbackDurationSec: recorder.durationSec,
+    });
     setValidating(false);
     if (result.ok) {
       onCaptured(file);

@@ -9,7 +9,9 @@
  * offers a retake — never jargon, never a dead end.
  *
  * What is enforced vs best-effort:
- *  - ENFORCED: minimum duration (3s, from video metadata), minimum file
+ *  - ENFORCED: minimum duration (3s, from video metadata — resolved by
+ *    seeking when Chrome WebM reports Infinity; recorder stopwatch as a
+ *    last-resort fallback), minimum file
  *    size (catches 0-byte / truncated picks), maximum size (50MB, matches
  *    the chat upload path), video MIME type.
  *  - BEST-EFFORT: audio-track detection. Browsers expose
@@ -88,6 +90,49 @@ export function detectAudioTrack(video: HTMLVideoElement): AudioStatus {
   return "unknown";
 }
 
+/**
+ * Chrome's MediaRecorder writes WebM without a duration in the file header,
+ * so after "loadedmetadata" video.duration reads Infinity. Seeking far past
+ * the end makes the browser scan the file and fire "durationchange" with the
+ * real length. Resolves the real duration in seconds, or NaN if the browser
+ * can't find it within timeoutMs. Never rejects, never hangs.
+ */
+export function resolveRealDuration(
+  video: HTMLVideoElement,
+  timeoutMs = 5_000,
+): Promise<number> {
+  if (Number.isFinite(video.duration) && video.duration > 0) {
+    return Promise.resolve(video.duration);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const onChange = () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) finish(video.duration);
+    };
+    const finish = (d: number) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      video.removeEventListener("durationchange", onChange);
+      video.removeEventListener("timeupdate", onChange);
+      try {
+        video.currentTime = 0;
+      } catch {
+        /* ignore */
+      }
+      resolve(d);
+    };
+    const timer = setTimeout(() => finish(NaN), timeoutMs);
+    video.addEventListener("durationchange", onChange);
+    video.addEventListener("timeupdate", onChange);
+    try {
+      video.currentTime = Number.MAX_SAFE_INTEGER;
+    } catch {
+      finish(NaN);
+    }
+  });
+}
+
 export interface VideoElementFactory {
   create(): HTMLVideoElement;
   objectUrlFor(file: File | Blob): string;
@@ -128,13 +173,15 @@ export function getVideoMetadata(
 
     video.onloadedmetadata = () => {
       clearTimeout(timer);
-      done(() =>
-        resolve({
-          durationSec: Number.isFinite(video.duration) ? video.duration : 0,
-          width: video.videoWidth || 0,
-          height: video.videoHeight || 0,
-          audio: detectAudioTrack(video),
-        }),
+      void resolveRealDuration(video).then((realDuration) =>
+        done(() =>
+          resolve({
+            durationSec: Number.isFinite(realDuration) ? realDuration : 0,
+            width: video.videoWidth || 0,
+            height: video.videoHeight || 0,
+            audio: detectAudioTrack(video),
+          }),
+        ),
       );
     };
     video.onerror = () => {
@@ -175,6 +222,7 @@ export function validateVideoMetadata(
 export async function validateVideoFile(
   file: File | Blob,
   factory?: VideoElementFactory,
+  options: { fallbackDurationSec?: number } = {},
 ): Promise<VideoValidationResult> {
   const type = file.type || "";
   if (type && !type.startsWith("video/")) {
@@ -188,6 +236,13 @@ export async function validateVideoFile(
   }
   try {
     const metadata = await getVideoMetadata(file, factory);
+    // Safety net: if the browser could not report a duration at all, trust
+    // the in-page recorder's stopwatch (file size was already checked above,
+    // so a near-empty file still fails).
+    const fallback = options.fallbackDurationSec;
+    if (metadata.durationSec <= 0 && fallback && fallback > 0) {
+      metadata.durationSec = fallback;
+    }
     return validateVideoMetadata(file, metadata);
   } catch {
     return { ok: false, reason: "unreadable", message: REJECTION_MESSAGES["unreadable"] };
