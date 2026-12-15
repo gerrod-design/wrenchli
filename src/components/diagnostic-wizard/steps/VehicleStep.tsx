@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Loader2, ArrowRight, Lock } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { decodeVin as decodeVinViaService } from "@/lib/vinDecoder";
 import type { VehicleData } from "../DiagnosticWizard";
 import { getAnonSessionId } from "@/lib/anonSession";
 import { isTestTraffic } from "@/lib/analytics";
@@ -38,28 +39,14 @@ export default function VehicleStep({ onNext }: Props) {
     setVinDecoding(true);
     setVinError("");
     try {
-      const resp = await fetch(
-        `https://vpic.nhtsa.dot.gov/api/vehicles/decodevin/${vinValue}?format=json`
-      );
-      if (!resp.ok) throw new Error("API error");
-      const data = await resp.json();
-      const results = data.Results as Array<{ Variable: string; Value: string | null }> | undefined;
-      if (!results) throw new Error("No results");
-
-      const get = (variable: string) =>
-        results.find((r) => r.Variable === variable)?.Value || "";
-
-      const decodedMake = get("Make");
-      const decodedModel = get("Model");
-      const decodedYear = get("Model Year");
-
-      if (!decodedMake && !decodedModel) {
+      const decoded = await decodeVinViaService(vinValue);
+      if (!decoded.make && !decoded.model) {
         setVinError("We couldn't decode that VIN. Please fill in your vehicle details manually.");
         return;
       }
-      if (decodedYear) setYear(decodedYear);
-      if (decodedMake) setMake(decodedMake);
-      if (decodedModel) setModel(decodedModel);
+      if (decoded.year) setYear(decoded.year);
+      if (decoded.make) setMake(decoded.make);
+      if (decoded.model) setModel(decoded.model);
     } catch {
       setVinError("We couldn't decode that VIN. Please fill in your vehicle details manually.");
     } finally {
