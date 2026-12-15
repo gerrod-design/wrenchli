@@ -6,14 +6,41 @@ const ALLOWED_ORIGINS = [
 const DEV_ORIGINS = [
   "http://localhost:5173",
   "http://localhost:3000",
+  "http://localhost:8080",
 ];
 
+// Vercel preview deployments for this team live at
+// https://<deployment>-gerrod-3055.vercel.app — a unique hostname per build,
+// so they can only be matched by pattern, never enumerated. Enabled per
+// project with ALLOW_TEAM_PREVIEWS=1 (set on the dev project only).
+const TEAM_PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+-gerrod-3055\.vercel\.app$/;
+
+// Additional exact origins, per project, comma-separated. Unset on
+// production, so production behavior is unchanged.
+function extraOrigins(): string[] {
+  const raw = Deno.env.get("EXTRA_ALLOWED_ORIGINS");
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+}
+
 function isAllowedOrigin(origin: string): boolean {
-  const allowed = [...ALLOWED_ORIGINS];
+  const allowed = [...ALLOWED_ORIGINS, ...extraOrigins()];
   const env = Deno.env.get("ENVIRONMENT");
   if (env === "development") allowed.push(...DEV_ORIGINS);
 
-  return allowed.includes(origin);
+  if (allowed.includes(origin)) return true;
+
+  if (
+    Deno.env.get("ALLOW_TEAM_PREVIEWS") === "1" &&
+    TEAM_PREVIEW_ORIGIN.test(origin)
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 export function getCorsHeaders(origin?: string | null): Record<string, string> {
