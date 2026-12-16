@@ -3,7 +3,8 @@
 - **Lead:** Vijayaprathap P
 - **Challenger:** Cyril Legaspi
 - **Approver:** Gerrod Parchmon
-- **Status:** Draft. Decisions in section 10 are open until the Dec 16 call.
+- **Status:** Draft. Section 10 decisions discussed on the Dec 16 call and
+  requested in writing the same day; open until Gerrod confirms.
 - **Target:** Accepted on production by Sat Jan 2, 2027 (CES-critical)
 
 ---
@@ -64,10 +65,13 @@ view. Ask Aiden's voice mode belongs to S-1 and is out of scope.
    `null` and the customer sees no error. (To confirm on a real iPhone.)
 4. **Incomplete media.** Only 4 sampled frames are kept from up to 60 s of
    video.
-5. **No way to test end to end before merge.** Production edge functions only
-   accept requests from `wrenchli.net` (CORS), so the flow cannot be completed
-   from localhost or Vercel previews. Verification happens on production after
-   merge, using "Wrenchli Test Shop (Internal)."
+5. **No way to test end to end before merge (yet).** Production edge functions
+   only accept requests from `wrenchli.net` (CORS), so the flow cannot be
+   completed from localhost or Vercel previews. Update Dec 15: the CORS change
+   for a dev project has shipped (`_shared/cors.ts`; production unchanged).
+   Once the dev project exists, local and preview testing will work. Until
+   then: develop locally, verify on production through "Wrenchli Test Shop
+   (Internal)", and clean up after every test.
 
 ---
 
@@ -136,8 +140,9 @@ accept the limitation for the first release. (Open question for Cyril.)
   location**.
 - **Access:** only with a valid, unexpired package token, through 1-hour
   signed URLs. Raw storage paths never leave the server.
-- **Consent:** a short statement before upload saying the video will be shared
-  with the chosen repair shop. (Open question: who approves the wording?)
+- **Consent:** a short statement before upload. Draft: "This video will be
+  shared with the repair shop you choose." (Open question: who approves the
+  wording? Proposed: Gerrod.)
 - **Retention:** how long videos are kept, and how they are deleted.
   Proposal: delete the video with the referral package at `expires_at`, or
   after 90 days. (Open question for Gerrod.)
@@ -151,6 +156,9 @@ accept the limitation for the first release. (Open question for Cyril.)
 - Audio extraction from `.mov` in Safari: see problem 3 in section 3.
 - The native picker's output format depends on the iOS version and the camera
   setting ("High Efficiency" or "Most Compatible").
+- **Device access:** the S-2 lead has no iPhone. Requested Dec 16: either
+  iPhone test clips from the team now, or a team member running the final
+  acceptance flow on an iPhone while the lead observes.
 
 ---
 
@@ -195,8 +203,10 @@ view for older packages, and the missing-audio error.
 2. What retention period and deletion rule should we use?
 3. Who approves the consent wording?
 4. Do we keep the 60 s and 50 MB limits?
-5. Pre-merge testing: is a staging setup or an allowed dev origin possible,
-   or do we verify on production after each merge?
+5. Pre-merge testing: answered Dec 15. A dev project is coming; until then,
+   verify on production through the Test Shop after each merge.
+6. iPhone testing: who can provide iPhone clips now, and run the final
+   acceptance test on an iPhone?
 
 **Cyril (challenge)**
 
