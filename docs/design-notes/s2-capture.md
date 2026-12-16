@@ -3,8 +3,8 @@
 - **Lead:** Vijayaprathap P
 - **Challenger:** Cyril Legaspi
 - **Approver:** Gerrod Parchmon
-- **Status:** Draft. Section 10 decisions discussed on the Dec 16 call and
-  requested in writing the same day; open until Gerrod confirms.
+- **Status:** Gerrod's decisions confirmed in writing, Dec 16 (section 10).
+  Open for Cyril's challenge.
 - **Target:** Accepted on production by Sat Jan 2, 2027 (CES-critical)
 
 ---
@@ -56,7 +56,9 @@ view. Ask Aiden's voice mode belongs to S-1 and is out of scope.
    0 s and rejected every in-browser clip as "under 3 seconds." The fix
    resolves the real duration by seeking to the end, and falls back to the
    recorder's own timer. It still needs an end-to-end check on production
-   after merge.
+   after merge. Review follow-up (Cyril, PR #42): the recorder's timer now
+   also reaches the upload step, so a clip that passes the 3-second check no
+   longer fails at upload; Retake is disabled while the clip is being checked.
 2. **Playback cannot be in sync by design.** Still frames plus a separate
    audio clip are not a video. The shop never sees motion, and sound and
    picture are not linked. This alone fails the acceptance bar.
@@ -72,6 +74,22 @@ view. Ask Aiden's voice mode belongs to S-1 and is out of scope.
    Once the dev project exists, local and preview testing will work. Until
    then: develop locally, verify on production through "Wrenchli Test Shop
    (Internal)", and clean up after every test.
+6. **The "has sound" check passes in Chrome by side effect (Cyril, PR #42
+   review).** Validation reads how much audio the browser has decoded. In
+   Chrome that is only non-zero because the duration fix makes the browser
+   scan the file. A clip with sound whose length is already in the file (a
+   repaired WebM, or an MP4) is rejected as "no sound" (3 out of 3 in
+   Cyril's local Chromium check). Safari reports the same counter, so
+   iPhone files need checking with Aiden's clips. Must be fixed before, or
+   together with, any WebM header fix (section 5.5).
+7. **A previous recording can travel with a later referral (Cyril, PR #42
+   review).** The browser keeps the "last recording" (frame and audio
+   paths) before the analysis and never clears it, so a later referral from
+   the same browser, even for another car, can carry it
+   (`symptomUpload.ts`, `symptomMedia.ts`). This existed before S-2, but
+   S-2 sends the full video through the same path, and the consent line
+   promises the video goes only to the shop the customer chooses.
+   Recommended for step 1. Gerrod to decide.
 
 ---
 
@@ -79,12 +97,15 @@ view. Ask Aiden's voice mode belongs to S-1 and is out of scope.
 
 | Option | What | Meets acceptance? | Notes |
 |---|---|---|---|
-| **A. Store the original video (recommended)** | Upload the original file to private storage and play it with `<video>` in the shop view | Yes | Keeps today's frames and audio for the AI analysis unchanged |
+| **A. Store the original video (approved)** | Upload the original file to private storage and play it with `<video>` in the shop view, with an expiring-link fallback | Yes | Keeps today's frames and audio for the AI analysis unchanged |
 | B. Frames and audio only (today) | No change | No | Cannot be "complete and in sync" |
-| C. Option A plus server-side conversion | Convert uploads to H.264/MP4 | Yes | Only needed if shops cannot play iPhone HEVC; adds a server-side conversion step and extra build time |
+| C. Option A plus server-side conversion | Convert uploads to H.264/MP4 | Yes | Not planned. No transcoding service or new vendor unless a shop actually reports a file that will not play |
 
-**Recommendation: Option A.** Move to Option C only if device testing shows
-that shop browsers cannot play iPhone recordings.
+**Decision (Gerrod, Dec 16): Option A.** The shop opens the package and
+watches the driver's actual video, narration in sync, because it is one file.
+Where a shop's browser cannot play the file inline, it gets an expiring link
+to the same file (section 5.3). The iPhone format check (section 7) tells us
+whether Option C is ever needed.
 
 ---
 
@@ -104,8 +125,9 @@ that shop browsers cannot play iPhone recordings.
 
 - Upload the original file **alongside** today's frame and audio extraction.
   The AI analysis path does not change.
-- Keep the 50 MB and 60 s limits unless we decide otherwise. (To measure: the
-  typical size of a 60 s iPhone clip and a 60 s Android clip.)
+- Keep the 60 s and 50 MB limits (confirmed Dec 16), pending the device size
+  checks in section 8.1. If real files run larger, bring the numbers to
+  Gerrod and adjust on evidence.
 - Show upload progress. On failure, show a plain-language error with a retry
   button. No silent failures.
 
@@ -116,6 +138,10 @@ that shop browsers cannot play iPhone recordings.
 - In `ReferralPackage.tsx`, show `<video controls playsinline>` when a signed
   video URL exists. Otherwise fall back to today's frames and audio, so older
   packages keep working.
+- **Link fallback (Gerrod, Dec 16):** if the shop's browser cannot play the
+  file inline (the player raises an error), show an expiring link to the same
+  file so the shop can open or download it. Same token and expiry check, same
+  1-hour signed URL.
 - PDF export: add a "Watch the video online" line.
 
 ### 5.4 Audio integrity
@@ -124,13 +150,20 @@ that shop browsers cannot play iPhone recordings.
   instead of silently sending a package without sound.
 - The stored original video keeps its own audio track, so the shop hears the
   narration even if extraction for the AI step fails.
+- Fix the "has sound" check so it does not depend on the duration scan
+  (problem 6), for Chrome and iPhone files alike.
 
 ### 5.5 WebM duration during playback
 
 WebM files recorded by Chrome have no duration in the header (see problem 1
-in section 3). In a `<video>` player this can break the progress bar and
-seeking. Two choices: fix the header before upload with a small library, or
-accept the limitation for the first release. (Open question for Cyril.)
+in section 3). In a `<video>` player this breaks the progress bar and seeking.
+Confirmed Dec 16 on desktop Chrome: it also affects the **customer's own
+recording preview** (`VideoCapture.tsx`), not only the shop view. Two choices:
+fix the header before upload with a small library, or resolve the real
+duration in the player (as PR #42 does for validation). Planned for step 2
+(section 9); playback itself works without it. (Open question for Cyril.)
+If the header is fixed before upload, the "has sound" check must be fixed
+first (problem 6), or every in-browser clip will be rejected as "no sound".
 
 ---
 
@@ -140,25 +173,30 @@ accept the limitation for the first release. (Open question for Cyril.)
   location**.
 - **Access:** only with a valid, unexpired package token, through 1-hour
   signed URLs. Raw storage paths never leave the server.
-- **Consent:** a short statement before upload. Draft: "This video will be
-  shared with the repair shop you choose." (Open question: who approves the
-  wording? Proposed: Gerrod.)
-- **Retention:** how long videos are kept, and how they are deleted.
-  Proposal: delete the video with the referral package at `expires_at`, or
-  after 90 days. (Open question for Gerrod.)
+- **Consent (approved by Gerrod, Dec 16):** shown before upload, exactly:
+  "This video will be shared only with the repair shop you choose."
+- **Retention (confirmed Dec 16):** delete the video when the referral
+  package expires (`expires_at`) or after 90 days, **whichever comes first**.
+  Deletion runs automatically (step 2, section 9); until it ships, test videos
+  are cleaned up by hand after each test.
 
 ---
 
 ## 7. iPhone-specific risks
 
 - iPhones often record **HEVC (.mov)**. Some desktop browsers cannot play
-  HEVC. Test this first; if playback fails, we move to Option C.
+  HEVC. Test this first; if inline playback fails, the expiring-link fallback
+  (section 5.3) applies. Option C only if a shop reports a file that will not
+  play.
+- iPhone uses the phone's own camera, so file sizes follow the camera, not
+  the in-app recorder. A 60 s phone-camera clip may exceed 50 MB (section 8.1).
 - Audio extraction from `.mov` in Safari: see problem 3 in section 3.
 - The native picker's output format depends on the iOS version and the camera
   setting ("High Efficiency" or "Most Compatible").
-- **Device access:** the S-2 lead has no iPhone. Requested Dec 16: either
-  iPhone test clips from the team now, or a team member running the final
-  acceptance flow on an iPhone while the lead observes.
+- **Device access (settled Dec 16):** the S-2 lead has no iPhone. Aiden, the
+  product tester, records two or three short iPhone videos this week for the
+  format and size check, and runs the final iPhone acceptance test on
+  wrenchli.net to the Test Shop while the lead watches on a call.
 
 ---
 
@@ -179,14 +217,50 @@ For every run:
   files, and list what was cleaned up in the daily handoff.
 
 Automated tests: the video upload path, signing of `video_path`, the fallback
-view for older packages, and the missing-audio error.
+view for older packages, the link fallback, and the missing-audio error.
+
+### 8.1 Device measurements (Dec 16)
+
+| Test | Result |
+|---|---|
+| Android, phone camera app, 60 s | 131 MB, .mp4: over the 50 MB limit |
+| Android, in-app recorder, 60 s | Pending |
+| Desktop Chrome, in-app recorder, 60 s | Auto-stops at 60 s; accepted (PR #42 fix works on a full-length clip) |
+| Desktop Chrome, recording preview | Progress bar and seeking broken (section 5.5) |
+| iPhone | Pending: clips from Aiden this week |
+
+On Android the app uses the in-browser recorder (1280 px wide), not the
+camera app, so the 131 MB figure is not what Android customers upload. It
+matters for iPhone, which uses the phone's own camera.
 
 ---
 
 ## 9. Rollout
 
-- Three separate PRs: (1) the duration fix, PR #42; (2) storage, migration and
-  signing; (3) shop playback. Each is small enough to review in one sitting.
+Sequence agreed with Gerrod, Dec 16: start right after PR #42 merges and
+passes its production test. Two steps; the working version does not wait on
+the polish, and the quality bar does not change.
+
+**Step 1: working version** (goal: pass the acceptance test)
+- Store the original video (migration, storage, upload with progress and a
+  plain error with retry), carried through sharing, re-sending and the shop
+  dossier link.
+- Sign it and play it in the shop package view, with the expiring-link
+  fallback and the frames-and-audio fallback for older packages.
+- Consent line before upload.
+- Clear the saved last recording once it has been used, so it can't reach
+  another referral (problem 7, if Gerrod agrees).
+- Acceptance test on production through the Test Shop (Android, then iPhone
+  with Aiden), then cleanup.
+
+**Step 2: polish and edge cases**
+- Automatic deletion at expiry or 90 days, whichever comes first.
+- Progress bar and seeking for Chrome WebM (section 5.5).
+- Sound check that does not depend on the duration scan (problem 6), and no
+  silent audio loss on iPhone (section 5.4).
+- PDF "Watch the video online" line; edge cases from Cyril's challenge.
+
+PRs stay small enough to review in one sitting.
 - Nothing merges without Gerrod's approval. Production deploys only on merge
   to `main`.
 - Older referral packages keep working through the fallback.
@@ -195,22 +269,35 @@ view for older packages, and the missing-audio error.
 
 ---
 
-## 10. Decisions needed
+## 10. Decisions
 
-**Gerrod**
+**Gerrod (confirmed in writing, Dec 16)**
 
-1. Do you approve storing the original video (Option A)?
-2. What retention period and deletion rule should we use?
-3. Who approves the consent wording?
-4. Do we keep the 60 s and 50 MB limits?
-5. Pre-merge testing: answered Dec 15. A dev project is coming; until then,
-   verify on production through the Test Shop after each merge.
-6. iPhone testing: who can provide iPhone clips now, and run the final
-   acceptance test on an iPhone?
+1. Store the original video and let the shop play it (Option A): **Yes.**
+2. Retention: **delete at referral expiry or after 90 days, whichever comes
+   first.**
+3. Consent wording: **approved:** "This video will be shared only with the
+   repair shop you choose."
+4. Limits: **keep 60 s and 50 MB**, pending the Android size check; adjust on
+   evidence if real files run larger.
+5. Pre-merge testing: a dev project is coming (Dec 15); until then, verify on
+   production through the Test Shop after each merge.
+6. iPhone testing: **Aiden** sends iPhone clips this week and runs the final
+   iPhone acceptance test while the lead watches.
+7. Playback fallback: **expiring link** to the same file where a shop cannot
+   play it inline. No transcoding service or new vendor unless a shop reports
+   a file that will not play.
+8. Sequence: **start right after PR #42 merges** and passes its production
+   test; working version first, polish second.
+9. Open: clear the saved last recording in step 1 (problem 7)?
+   Recommended: yes.
 
 **Cyril (challenge)**
 
 1. Reuse `damage-photos` or create a new private bucket?
-2. Is the HEVC risk real enough to plan Option C now?
+2. Is the expiring-link fallback enough for HEVC until a shop reports a
+   problem?
 3. Fix WebM headers before upload, or accept the seeking limits for now?
 4. What edge cases are missing?
+5. Sound check: fix in step 2 together with the WebM header question
+   (question 3), or earlier?
