@@ -22,7 +22,7 @@ export type VideoCaptureMode = "symptom" | "repair-complete";
 interface VideoCaptureProps {
   mode: VideoCaptureMode;
   /** Fires only AFTER the clip passes broken-recording validation. */
-  onCaptured: (file: File | Blob) => void;
+  onCaptured: (file: File | Blob, info?: { durationSec?: number }) => void;
   onError?: (reason: string) => void;
   className?: string;
 }
@@ -135,7 +135,7 @@ export default function VideoCapture({
     });
     setValidating(false);
     if (result.ok) {
-      onCaptured(file);
+      onCaptured(file, { durationSec: recorder.durationSec });
       recorder.retake();
     } else {
       fail(result);
@@ -231,7 +231,12 @@ export default function VideoCapture({
                 className="aspect-video w-full max-w-md rounded-2xl bg-black"
               />
               <div className="flex gap-3">
-                <Button variant="outline" onClick={() => recorder.retake()} className="gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => recorder.retake()}
+                  disabled={validating}
+                  className="gap-2"
+                >
                   <RotateCcw className="h-4 w-4" />
                   Retake
                 </Button>

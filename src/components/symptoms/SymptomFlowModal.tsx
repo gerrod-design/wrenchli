@@ -47,6 +47,7 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
   const [primer, setPrimer] = useState<SenseType | null>(null);
   const [bundle, setBundle] = useState<SenseBundle | null>(null);
   const [pendingVideo, setPendingVideo] = useState<File | null>(null);
+  const [pendingVideoDuration, setPendingVideoDuration] = useState<number | undefined>(undefined);
   const [result, setResult] = useState<SymptomAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploadHasVideo, setUploadHasVideo] = useState(false);
@@ -57,6 +58,7 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
     setPrimer(null);
     setBundle(null);
     setPendingVideo(null);
+    setPendingVideoDuration(undefined);
     setResult(null);
     setError(null);
     setUploadHasVideo(false);
@@ -162,7 +164,7 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
           <VideoCapture
             mode="symptom"
             onCancel={() => setStep('directed')}
-            onCaptured={(blob: Blob | File) => {
+            onCaptured={(blob: Blob | File, info?: { durationSec?: number }) => {
               const file =
                 blob instanceof File
                   ? blob
@@ -170,10 +172,16 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
 
               if (path === 'video-first') {
                 setPendingVideo(file);
+                setPendingVideoDuration(info?.durationSec);
                 setStep('questions');
               } else {
                 runUpload(
-                  () => uploadSymptomVideo({ videoFile: file, bundle: bundle! }),
+                  () =>
+                    uploadSymptomVideo({
+                      videoFile: file,
+                      bundle: bundle!,
+                      durationSec: info?.durationSec,
+                    }),
                   bundle!,
                   true
                 );
@@ -205,7 +213,12 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
               onSubmit={(b) => {
                 setBundle(b);
                 runUpload(
-                  () => uploadSymptomVideo({ videoFile: pendingVideo!, bundle: b }),
+                  () =>
+                    uploadSymptomVideo({
+                      videoFile: pendingVideo!,
+                      bundle: b,
+                      durationSec: pendingVideoDuration,
+                    }),
                   b,
                   true
                 );
