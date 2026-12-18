@@ -4,7 +4,9 @@
 - **Challenger:** Cyril Legaspi
 - **Approver:** Gerrod Parchmon
 - **Status:** Gerrod's decisions confirmed in writing, Dec 16. Cyril's
-  challenge answered, Dec 17 (section 10). Two questions open for Gerrod.
+  challenge answered, Dec 17; his second review (four step 1 points)
+  answered, Dec 18 (section 10). Cleanup answered by Gerrod, Dec 17; dev
+  storage rules partly answered; one new question for Gerrod.
 - **Target:** Accepted on production by Sat Jan 2, 2027 (CES-critical)
 
 ---
@@ -27,6 +29,10 @@ only?**
 
 Scope: from the "Record the noise" capture to the shop's referral package
 view. Ask Aiden's voice mode belongs to S-1 and is out of scope.
+One overlap: voice mode must stay silent while a capture is open (S-1,
+PR #44). Seen Dec 18 on Android Chrome: Aiden kept speaking during a
+recording (clip not played back). With the recorder's filters off (problem
+8), a spoken reply could be recorded into the customer's video.
 
 ---
 
@@ -78,13 +84,26 @@ view. Ask Aiden's voice mode belongs to S-1 and is out of scope.
    review).** Validation reads how much audio the browser has decoded. In
    Chrome that is only non-zero because the duration fix makes the browser
    scan the file. A clip with sound whose length is already in the file (a
-   repaired WebM, or an MP4) is rejected as "no sound" (3 out of 3 in
-   Cyril's local Chromium check). Safari reports the same counter, so
-   iPhone files need checking with Aiden's clips. Must be fixed before, or
-   together with, any WebM header fix (section 5.5).
+   repaired WebM, or an MP4) is rejected as "no sound" (3 out of 3 in a
+   local Chromium check). Must be fixed before, or together with, any WebM
+   header fix (section 5.5).
+   **iPhone (before Dec 22):** iPhone files go through the same check
+   (`VideoCapture.tsx` sends the picked file to `validateVideoFile`), and
+   their length is already in the file, so the scan never runs. In a local
+   Chromium check, an MP4 and a MOV test clip with sound (made on a PC, not
+   a phone) were rejected as "no sound", on main and on PR #42. Safari may
+   report the same counter; if it does not, the check falls back to the
+   audio track list and passes. Aiden's one-minute check (section 7)
+   settles it. If his clip is rejected, the iPhone acceptance test cannot
+   pass, and the live site does the same today. The fix is small: when
+   nothing has been decoded yet, do not call it "no sound"; go on to the
+   audio track list, then "unknown". It would land before Aiden's
+   acceptance run, in step 1 or as its own small fix (Gerrod's call,
+   question 12).
 7. **A previous recording can travel with a later referral (Cyril, PR #42
    review).** The browser keeps the "last recording" (frame and audio
-   paths) before the analysis and never clears it, so a later referral from
+   paths) before the analysis and never clears it (a `clearStashedSymptomMedia`
+   helper exists in `symptomMedia.ts` but nothing calls it), so a later referral from
    the same browser, even for another car, can carry it
    (`symptomUpload.ts`, `symptomMedia.ts`). This existed before S-2, but
    S-2 sends the full video through the same path, and the consent line
@@ -134,7 +153,22 @@ whether Option C is ever needed.
 - **Schema:** a nullable `video_path TEXT` column on `diagnostic_sessions`
   (like `symptom_frame_paths`) and on `referral_packages`. Existing rows stay
   `NULL`. The migration merges before any app code sends `video_path`,
-  because the app deploys separately.
+  because the app deploys separately. The session column is kept to match
+  frames and audio, but step 1 does not rely on it: the recorder is opened
+  only from the chat (`ChatBot.tsx`), with no session, and guests can only
+  insert sessions, not update them. So the chat never writes the session.
+- **The browser's saved copy carries the recording to Share** (as today:
+  `useSessionMedia` falls back to it). Because it is the link, the problem 7
+  fix sets clear rules for it (step 1). Two paths write it today: the
+  recorder (`symptomUpload.ts`) and a video sent with Upload Photo or Take
+  Photo in the chat (`ChatBot.tsx`). The rules cover both:
+  - each saved copy has a recording id and the time it was made, and
+    belongs to the assessment made from that recording; Share attaches it
+    only to that assessment, otherwise it sends without it;
+  - "used" means included in a sent package: then it is cleared;
+  - it is also cleared on sign-out and when a new recording starts;
+  - a result that arrives after the window was closed is ignored and does
+    not write the saved copy.
 - **Carried the way frames and audio are (step 1),** so the video cannot
   silently drop: `SymptomMedia` and the browser's saved copy
   (`symptomMedia.ts`), `useSessionMedia`, the `ShareWithShopButton` props in
@@ -142,9 +176,12 @@ whether Option C is ever needed.
   (`ShareWithShopButton.tsx`), and the signer. The inspection-to-repair copy
   (`OwnerReferralStatus.tsx`) and the dossier link follow in step 2; both
   fall back to frames and audio until then.
-- **Share waits for the upload:** if the customer taps Share while the video
-  is still uploading, the share waits, so the package never goes out without
-  it.
+- **Share waits for the upload, with a way out:** the saved copy marks that
+  a video is on its way, and Share checks again while it waits. It waits at
+  most a set time, then offers "Keep waiting" or "Send without the video".
+  After a reload the video is no longer on the page, so it cannot be sent
+  again. This is a small timer on the Share side (step 1); the upload's own
+  stall limit stays in step 2.
 
 ### 5.2 Upload
 
@@ -173,7 +210,7 @@ whether Option C is ever needed.
 - **Link fallback (Gerrod, Dec 16):** an expiring link to the same file is
   **always shown under the player** ("Trouble playing? Open the video"). A
   file the browser cannot decode may play its sound over a black picture
-  with no error at all (Cyril's local check), so waiting for an error is not
+  with no error at all (a local check), so waiting for an error is not
   enough. Same token and expiry check, same 1-hour signed link.
 - Step 2: when a link expires mid-viewing, get a fresh one on the playback
   error and resume at the same point.
@@ -203,9 +240,11 @@ fix the header before upload with a small library, or resolve the real
 duration in the player (as PR #42 does for validation). **Settled Dec 17
 (Cyril's challenge):** step 2. First fix the "has sound" check (problem 6),
 or every in-browser clip would be rejected as "no sound"; then patch the
-duration after validation, just before upload. In Cyril's local check this
-fixed the progress bar and total time, though skipping ahead stayed slow.
-Playback itself works without it.
+duration after validation, just before upload. In a local check this fixed
+the progress bar and total time, but skipping ahead stayed slow: with only
+the duration patched, a skip to the end of a 60 s file over a simulated
+10 Mbit/s link took about 22 seconds; adding a seek index (Cues) brought it
+to about 1 second. So step 2 adds both. Playback itself works without it.
 
 ---
 
@@ -221,8 +260,11 @@ Playback itself works without it.
   shared only with the repair shop you choose." The upload starts when the
   video is sent for the assessment ("Get my assessment", or right after
   "Use this video" on the other paths), before any shop is chosen and for
-  guests too, so the line is shown **before that step**. The consent and its
-  time are recorded on the session (step 1).
+  guests too, so the line is shown **before that step**. The consent is
+  recorded with the upload itself (step 1): the time and the wording shown,
+  as metadata on the stored file. The chat has no session to record it on
+  (section 5.1). The storage client takes a `metadata` option on upload;
+  confirmed working in step 1.
 - **Retention (confirmed Dec 16):** delete the video when the referral
   package expires (the package's `expires_at`, 30 days by default, not the
   shop's one-business-day response window) or after 90 days, **whichever
@@ -263,11 +305,19 @@ Playback itself works without it.
 - **Aiden's clips (from Cyril's challenge):** record through the app's own
   "Record the noise" button as well as the Camera app (they can hand over
   different formats), on both camera settings ("High Efficiency" and "Most
-  Compatible"), one clip of about 55-60 seconds, and one with Location on.
+  Compatible"), one clip of about 55-60 seconds, and one with Location on,
+  recorded away from home.
   Send them **as files** (AirDrop, email or a shared drive): WhatsApp and
   iMessage re-compress video and would hide the format question. Then play
   them on Windows Chrome, Edge, Firefox and Android Chrome, and play an
   Android or desktop WebM on an iPhone.
+- **Aiden's one-minute sound check (Cyril, Dec 17; Gerrod passes it on):**
+  record a short clip with sound (about 10 seconds): "Describe issue" >
+  "I hear something" > "Start Recording" > "Record video". Note what comes
+  next: "Two things video can't catch" (passed) or "We couldn't hear any
+  sound" (rejected, problem 6). Close without tapping "Get my assessment";
+  on this path nothing uploads before that button. Send the result with
+  the clips.
 
 ---
 
@@ -282,16 +332,21 @@ Playback itself works without it.
 For every run:
 
 - **Scripted run:** record 45-55 s counting aloud, clap at the start and
-  near the end, and finish with a fixed phrase. Pass: the last phrase is
-  audible in the shop view, the length matches within about a second, there
-  is no visible offset at either clap, and you can skip to the end.
+  near the end, and finish with a fixed phrase.
+  - **Step 1 passes when**, in the shop view: the last phrase is audible;
+    there is no visible offset at either clap; after a full play, the time
+    shown is within about a second of the recording's length.
+  - **Step 2 adds:** the total time shows before playing, and skipping to
+    the end takes a second or two (section 5.5). Until the WebM fix, the
+    player cannot show the length or skip ahead on Chrome and Android
+    recordings, so step 1 does not test those.
 - The background noise is as clear as in the phone's own camera app
   (problem 8).
 - Send the referral to **Wrenchli Test Shop (Internal)** as the only shop
   chosen (the picker allows up to 3).
-- Verify on **production**, then clean up the test referral and its stored
-  files (who does it: open question for Gerrod, section 10), and list what
-  was cleaned up in the daily handoff.
+- Verify on **production**. Before each production test, list in the group
+  what it will create; after it, post the exact files and records it
+  created. Gerrod does the cleanup and reports the counts (decision 10).
 - Android tests run on an HTTPS page (a Vercel preview or production): over
   plain http on the home network the phone gives the page no camera, and the
   app falls back to the phone's camera app.
@@ -330,25 +385,31 @@ Dec 22)
 - Migration first: the new private bucket and the `video_path` columns,
   merged before any app code sends `video_path`.
 - Record with the phone-call filters off, so the noise is kept (problem 8).
-- Consent line before the upload starts, recorded with its time.
+- Consent line before the upload starts, recorded with the upload (time
+  and wording, section 6).
 - Upload the original video in parallel, with a plain error and retry,
   carried through the main flow to the package (section 5.1); Share waits
-  for the upload.
+  for the upload, at most a set time, then "Keep waiting" or "Send without
+  the video".
 - Sign it and play it in the shop package view, with the always-visible
   expiring link and the frames-and-audio fallback for older packages.
 - Clear the saved last recording once it has been used, so it cannot reach
-  another referral (problem 7, Gerrod's decision Dec 16).
+  another referral (problem 7, Gerrod's decision Dec 16), with the rules in
+  section 5.1: tied to its assessment, cleared on use, sign-out and a new
+  recording, and a late result ignored once the window is closed.
+- If Aiden's one-minute check is rejected: the iPhone "has sound" fix
+  (problem 6), before his acceptance run (Gerrod's call, question 12).
 - Acceptance test on production through the Test Shop (Android, then iPhone
   with Aiden), then cleanup.
 
 **Step 2: polish and edge cases**
 - Automatic deletion at expiry or 90 days, whichever comes first (section
   6), live before the first video referrals expire.
-- Sound check that does not depend on the duration scan (problem 6), then
-  the WebM duration patch for the progress bar (section 5.5).
+- Sound check that does not depend on the duration scan (problem 6), if not
+  already done in step 1, then the WebM duration patch and seek index
+  (section 5.5).
 - Missing-audio handling (section 5.4).
-- Upload progress, cancel and a stall time limit (section 5.2); ignore a
-  late result once the window is closed.
+- Upload progress, cancel and a stall time limit (section 5.2).
 - Fresh link when one expires mid-viewing (section 5.3).
 - The inspection-to-repair copy and the dossier link carry the video.
 - PDF "Watch the video online" line.
@@ -366,7 +427,7 @@ PRs stay small enough to review in one sitting.
 
 ## 10. Decisions
 
-**Gerrod (confirmed in writing, Dec 16)**
+**Gerrod (confirmed in writing, Dec 16-17)**
 
 1. Store the original video and let the shop play it (Option A): **Yes.**
 2. Retention: **delete at referral expiry or after 90 days, whichever comes
@@ -387,14 +448,21 @@ PRs stay small enough to review in one sitting.
 9. Clear the saved last recording (problem 7): **yes, in step 1** (Day 3
    recap, Dec 16).
 
-**Open for Gerrod (from Cyril's challenge)**
+10. Cleanup after production tests (Dec 17): **done by Gerrod after every
+    test, with counts reported in the group.** Each tester flags what their
+    test creates. The leftover frames from the earlier localhost attempt
+    are cleaned before PR #42's production test.
 
-10. Does the dev project include the storage rules for symptom uploads?
-    They are not in the repo's migrations. (The new video bucket brings its
-    own rules, so it does not depend on them.)
-11. Cleanup after each production test: testers cannot delete stored files
-    or sent packages. Does cleanup go through Gerrod, starting with PR #42's
-    production test?
+**Open for Gerrod**
+
+11. Storage rules on the dev project: **partly answered, Dec 17.** Its
+    buckets are built with the same settings as production; Gerrod shares
+    the exact configuration once the project exists, and it is checked
+    against this note then. (The new video bucket brings its own rules, so
+    it does not depend on them.)
+12. If Aiden's one-minute check is rejected: does the iPhone "has sound" fix
+    (problem 6) go in step 1, or as its own small fix before his acceptance
+    run?
 
 **Cyril's challenge (answered Dec 17)**
 
@@ -408,3 +476,15 @@ PRs stay small enough to review in one sitting.
    flow, consent timing, deletion job, upload in parallel, missing audio,
    file metadata, iPhone length, test plan).
 5. Sound check timing: answered by question 3.
+
+**Cyril's second review (answered Dec 18)**
+
+1. iPhone "has sound" check: Aiden's one-minute check before Dec 22; where
+   the fix goes is question 12 (problem 6).
+2. Scripted run: pass bar split into step 1 and step 2 (section 8).
+3. Consent and the video path on the session: the chat has no session, so
+   consent is recorded with the upload (section 6), and the saved copy has
+   clear rules (section 5.1).
+4. Share waits for the upload: a time limit with "Keep waiting" or "Send
+   without the video" (section 5.1); ignoring a late result moves into
+   step 1.
