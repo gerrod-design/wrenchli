@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   validateVideoMetadata,
   validateVideoFile,
@@ -127,7 +127,12 @@ describe("blobToVideoFile", () => {
 });
 
 /** Fake video element: setting src fires onloadedmetadata on next tick. */
-function fakeFactory(props: Record<string, unknown> = {}): VideoElementFactory {
+function fakeFactory(
+  props: Record<string, unknown> = {},
+  /** When set, metadata reads Infinity and seeking reveals this real duration (Chrome WebM). */
+  realDurationOnSeek?: number,
+): VideoElementFactory {
+  const listeners: Record<string, Array<() => void>> = {};
   const stub = {
     preload: "",
     muted: false,
@@ -136,8 +141,27 @@ function fakeFactory(props: Record<string, unknown> = {}): VideoElementFactory {
     duration: 10,
     videoWidth: 1280,
     videoHeight: 720,
+    addEventListener: (type: string, cb: () => void) => {
+      (listeners[type] ??= []).push(cb);
+    },
+    removeEventListener: (type: string, cb: () => void) => {
+      listeners[type] = (listeners[type] ?? []).filter((l) => l !== cb);
+    },
     ...props,
   } as Record<string, unknown>;
+  let currentTime = 0;
+  Object.defineProperty(stub, "currentTime", {
+    get: () => currentTime,
+    set(v: number) {
+      currentTime = v;
+      if (realDurationOnSeek !== undefined && v > 1e6) {
+        setTimeout(() => {
+          stub.duration = realDurationOnSeek;
+          (listeners["durationchange"] ?? []).forEach((cb) => cb());
+        }, 0);
+      }
+    },
+  });
   Object.defineProperty(stub, "src", {
     set(_v: string) {
       setTimeout(() => {
@@ -185,6 +209,37 @@ describe("getVideoMetadata + validateVideoFile (mocked element)", () => {
     for (const msg of Object.values(REJECTION_MESSAGES)) {
       expect(msg).not.toMatch(/codec|MIME|metadata|encode|decode|bitrate/i);
       expect(msg.length).toBeGreaterThan(20);
+    }
+  });
+});
+
+describe("Chrome WebM with no duration header (S-2 duration fix)", () => {
+  it("resolves the real duration by seeking when metadata reads Infinity", async () => {
+    const m = await getVideoMetadata(videoFile(500_000), fakeFactory({ duration: Infinity }, 12));
+    expect(m.durationSec).toBe(12);
+  });
+
+  it("accepts a long recording whose header reports Infinity", async () => {
+    const r = await validateVideoFile(videoFile(500_000), fakeFactory({ duration: Infinity }, 10));
+    expect(r.ok).toBe(true);
+  });
+
+  it("still rejects a genuinely short clip once the real duration is known", async () => {
+    const r = await validateVideoFile(videoFile(500_000), fakeFactory({ duration: Infinity }, 1.5));
+    expect(r).toMatchObject({ ok: false, reason: "too-short" });
+  });
+
+  it("falls back to the recorder stopwatch when the browser never reports a duration", async () => {
+    vi.useFakeTimers();
+    try {
+      const p = validateVideoFile(videoFile(500_000), fakeFactory({ duration: Infinity }), {
+        fallbackDurationSec: 8,
+      });
+      await vi.advanceTimersByTimeAsync(6_000);
+      const r = await p;
+      expect(r.ok).toBe(true);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

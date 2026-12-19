@@ -19,6 +19,8 @@ export interface SymptomUploadResult extends SymptomAnalysisResponse {
 interface UploadSymptomVideoArgs {
   videoFile: File;
   bundle: SenseBundle;
+  /** Recorder-measured length. Chrome recordings carry none in the file. */
+  durationSec?: number;
 }
 
 /**
@@ -55,10 +57,11 @@ async function postSymptomAnalysis(
 export async function uploadSymptomVideo({
   videoFile,
   bundle,
+  durationSec,
 }: UploadSymptomVideoArgs): Promise<SymptomUploadResult> {
   try {
     // Step 1: Extract frames
-    const frames = await extractVideoFrames(videoFile, 4);
+    const frames = await extractVideoFrames(videoFile, 4, undefined, durationSec);
 
     // Step 2: Extract audio
     const audioFile = await extractVideoAudio(videoFile);
