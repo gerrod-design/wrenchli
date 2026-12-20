@@ -84,7 +84,6 @@ export default function Privacy() {
               <h3 className="font-heading text-lg font-medium text-foreground mt-6">From Shop Partners</h3>
               <ul className="list-disc pl-6 space-y-1">
                 <li>Business information (shop name, address, owner name, contact details)</li>
-                <li>Shop management system (SMS) credentials — stored encrypted and never accessible in plaintext</li>
                 <li>Repair order confirmation data — what was found, what was charged, parts used</li>
                 <li>Performance metrics derived from confirmed repair outcomes</li>
               </ul>
@@ -103,7 +102,7 @@ export default function Privacy() {
                 <li>Perform vehicle symptom assessments and generate repair likelihood reports</li>
                 <li>Decode VIN data to improve assessment accuracy</li>
                 <li>Connect you with a partner repair shop you choose</li>
-                <li>Enable repair financing through our lending partners (with your consent)</li>
+                <li>If repair financing becomes available through a lending partner and you choose to apply, share your application information with that partner (with your consent). No lending partner is currently signed; the financing page says so, and we will name any partner at the point of application before anything is shared.</li>
                 <li>Pre-populate repair orders at partner shops so service advisors start informed</li>
                 <li>Send maintenance reminders and recall alerts (with your consent)</li>
                 <li>Respond to your support requests</li>
@@ -159,14 +158,13 @@ export default function Privacy() {
               <ul className="list-disc pl-6 space-y-1">
                 <li>Share your vehicle and symptom data with the shop you select</li>
                 <li>Receive repair confirmation data from that shop to close your outcome loop</li>
-                <li>Compute shop performance scores used to rank shops in consumer recommendations</li>
+                <li>Record the outcome reports shops file on referred repairs</li>
                 <li>Enable repair financing for consumers who need it</li>
               </ul>
 
               <h3 className="font-heading text-lg font-medium text-foreground mt-6">For Security and Fraud Prevention</h3>
               <ul className="list-disc pl-6 space-y-1">
                 <li>Detect and prevent unauthorized access to our systems</li>
-                <li>Validate webhook signatures from shop management system integrations</li>
                 <li>Monitor for unusual data access patterns</li>
               </ul>
             </section>
@@ -206,8 +204,7 @@ export default function Privacy() {
               <p>When the shop closes your repair order, they may confirm what they found, what they charged, and what parts were used. This information:</p>
               <ul className="list-disc pl-6 space-y-1">
                 <li>Closes your outcome loop so you can see how Wrenchli's assessment compared to what the shop found</li>
-                <li>Contributes to the shop's Verified performance score</li>
-                <li>Is used (in anonymized form) to improve Wrenchli's AI system</li>
+                <li>Is kept with the shop's pilot record and used (in anonymized form) to improve Wrenchli's AI system</li>
                 <li>May be shared with a lending partner if you obtained financing for the repair</li>
               </ul>
               <p className="mt-2">
@@ -303,10 +300,9 @@ export default function Privacy() {
 
             <section>
               <h2 className="font-heading text-xl font-semibold text-foreground">10. Shop Partner Data</h2>
-              <p>If you operate a repair shop and join the Wrenchli partner network:</p>
+              <p>If you operate a repair shop and join the Wrenchli referral pilot: we hold the business information you give us at signup (shop name, address, contact details, services, and your warranty declaration) and the outcome reports you file on referred repairs. Wrenchli does not connect to your shop management system, and we never ask for its credentials or API keys.</p>
               <ul className="list-disc pl-6 space-y-1">
-                <li>Your business credentials and shop management system API keys are stored encrypted using AES-256-GCM encryption. API keys are never stored in plaintext.</li>
-                <li>Your shop's performance metrics (symptom match rate, cost percentile, satisfaction scores) are computed from confirmed repair outcomes and are visible to consumers on the Wrenchli platform.</li>
+                <li>Outcome reports you file on referred repairs are kept with your shop's pilot record. If Wrenchli later publishes shop performance metrics built from confirmed outcomes, we will update this policy and tell participating shops before any metric becomes visible to consumers.</li>
                 <li>Individual shop pricing data is never shared with other shops.</li>
                 <li>Aggregate pricing benchmarks are anonymized by zip code and repair category.</li>
                 <li>You may request deletion of your shop account and associated data by contacting{" "}
@@ -339,7 +335,6 @@ export default function Privacy() {
                     <tr><td className="py-2 pr-4">Anonymous sessions (no account created)</td><td className="py-2">90 days</td></tr>
                     <tr><td className="py-2 pr-4">Symptom assessment sessions</td><td className="py-2">Duration of account</td></tr>
                     <tr><td className="py-2 pr-4">Repair outcome reports</td><td className="py-2">Duration of account (individual); indefinitely in anonymized aggregate</td></tr>
-                    <tr><td className="py-2 pr-4">Shop API credentials</td><td className="py-2">Duration of partner agreement</td></tr>
                     <tr><td className="py-2 pr-4">Integration sync logs</td><td className="py-2">12 months</td></tr>
                     <tr><td className="py-2 pr-4">Anonymized AI training data</td><td className="py-2">Indefinitely (no personal identifiers)</td></tr>
                     <tr><td className="py-2 pr-4">Analytics data</td><td className="py-2">26 months</td></tr>
@@ -353,9 +348,8 @@ export default function Privacy() {
               <p>We implement the following security measures:</p>
               <ul className="list-disc pl-6 space-y-1">
                 <li><strong>Encryption in transit:</strong> All data transmitted between your browser and our servers uses TLS 1.2 or higher</li>
-                <li><strong>Encryption at rest:</strong> Sensitive data including shop API credentials is encrypted using AES-256-GCM</li>
+                <li><strong>Encryption at rest:</strong> Sensitive data is encrypted using AES-256-GCM</li>
                 <li><strong>Access controls:</strong> Row-level security policies restrict data access so each user can only access their own data</li>
-                <li><strong>API key protection:</strong> Shop management system API keys are encrypted before storage and decrypted only at the moment of use within secure server-side functions</li>
                 <li><strong>Audit logging:</strong> All data synchronization events are logged with timestamps and outcomes</li>
                 <li><strong>Principle of least privilege:</strong> AI training pipelines access only anonymized data and cannot access personally identifiable information</li>
               </ul>

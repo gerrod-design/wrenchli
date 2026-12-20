@@ -32,13 +32,14 @@ export default function ForDealers() {
         <div className="container-wrenchli max-w-3xl text-center">
           <SectionReveal>
             <h1 className="font-heading text-3xl font-extrabold leading-tight md:text-5xl">
-              Dealer service departments, on the same list as everyone else
+              Dealer service departments, on the same terms as everyone else
             </h1>
             <p className="mt-5 max-w-2xl mx-auto text-lg text-muted-foreground leading-relaxed">
-              Wrenchli lists dealer service departments and independent repair
-              shops under one partner standard, on the same terms and the same
-              rate. What decides whether a shop belongs on the list is how it
-              treats the customer, never what kind of business it is.
+              Dealer service departments join the same referral pilot as
+              independent shops, under one partner standard and the same
+              founding rate. What we ask of every founding partner is the
+              same, whatever kind of business it is: treat the customer the
+              way the standard describes.
             </p>
             <Button
               asChild
@@ -96,8 +97,9 @@ export default function ForDealers() {
                 <span>
                   <strong className="text-foreground">After the repair, file the outcome report.</strong>{" "}
                   You report what was done and what the customer was actually
-                  charged. That report is how Wrenchli's published price
-                  ranges stay honest, and it is a condition of staying listed.
+                  charged. Those reports are how Wrenchli's published price
+                  ranges will stay honest as the pilot runs, and filing them
+                  is a condition of staying in the pilot.
                 </span>
               </li>
             </ol>
@@ -118,7 +120,7 @@ export default function ForDealers() {
                 first five referred repairs. After the free first five, the
                 founding rate is <strong className="text-foreground">$50 per
                 completed repair, capped at $299 per month</strong>. Founding
-                partners hold that rate in writing.
+                partners get that rate in writing before anything is charged.
               </p>
               <p>
                 A repair counts as completed only when the car owner confirms
@@ -150,20 +152,18 @@ export default function ForDealers() {
                 <ShieldCheck className="h-5 w-5 text-wrenchli-teal shrink-0 mt-1" />
                 <span>
                   <strong className="text-foreground">Stand behind the work.</strong>{" "}
-                  Every listed shop declares a warranty of at least 12 months
-                  or 12,000 miles on its repairs, in writing, as a condition of
-                  listing.
+                  We ask every founding partner to declare a warranty of at
+                  least 12 months or 12,000 miles on its repairs, in writing,
+                  when it joins.
                 </span>
               </li>
               <li className="flex gap-3">
                 <ShieldCheck className="h-5 w-5 text-wrenchli-teal shrink-0 mt-1" />
                 <span>
                   <strong className="text-foreground">Hold the published range.</strong>{" "}
-                  The Wrenchli range for a repair is the ceiling for the agreed
-                  scope. If the scope or the price has to change, the customer
-                  hears it before the additional work is done, and Wrenchli is
-                  notified the same day when a change takes the price above the
-                  range.
+                  Founding partners agree that the Wrenchli range for a repair
+                  is the ceiling for the agreed scope, and that the customer
+                  hears about any change before additional work is done.
                 </span>
               </li>
               <li className="flex gap-3">
@@ -221,8 +221,9 @@ export default function ForDealers() {
             <p className="text-muted-foreground leading-relaxed max-w-2xl mx-auto">
               There is no Wrenchli software for your department to run and no
               integration to buy. Referrals arrive on a private link, and the
-              outcome report is filed on the same link. The pilot is small and
-              every partner is approved individually.
+              outcome report is filed on the same link. The pilot is small.
+              Every founding partner joins through a direct conversation with
+              us, one shop at a time.
             </p>
             <Button
               asChild

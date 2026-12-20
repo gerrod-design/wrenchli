@@ -99,9 +99,9 @@ export const JOURNEY_STAGES: JourneyStage[] = [
     title: 'Wrenchli delivers a better starting brief',
     summary:
       'Owner-approved symptoms, context, and vehicle information reduce the translation gap — never a substitute for the shop\u2019s professional inspection.',
-    status: 'live',
+    status: 'v1',
     partnerNote:
-      'Owner-approved briefs and referral packages are live today; owners control exactly what is shared.',
+      'Owner-approved briefs and referral packages are built; owners control exactly what is shared. The first live handoffs happen with our founding partners.',
     featureRefs: [],
   },
   {
@@ -113,7 +113,7 @@ export const JOURNEY_STAGES: JourneyStage[] = [
     status: 'later',
     laterReason:
       'Technician profiles and verified facility-strength presentation are a shop-side build beyond this release. Capability declarations — loaner cars, shuttle, pickup & delivery, mobile service — are the seed of it and are built in this release: a capability appears only where a shop has declared it. Technician profiles (name, photo, credentials, bio) belong to that same shop-declared profile data: the profile a shop\'s digital inspection report already shows its customer, down to the signed attestation, should be the same profile the customer sees when choosing the shop — declared by the shop, never invented by Wrenchli.',
-    partnerNote: 'No paid rank, ever. Shops earn the repair on verified strengths, fit, and trust.',
+    partnerNote: 'No paid rank, ever. Shops earn the repair on declared strengths, fit, and the outcomes they report.',
     featureRefs: [],
   },
   {

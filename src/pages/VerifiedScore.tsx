@@ -5,12 +5,12 @@ const sections = [
   {
     icon: BarChart3,
     title: "What It Measures",
-    body: "The Verified Score reflects three things: how often a shop's repair matched what our assessment predicted (symptom-to-repair accuracy), how their pricing compares to the local market average (cost fairness), and ratings from consumers who visited through Wrenchli (satisfaction).",
+    body: "The Verified Score will reflect three things: how often a shop's repair matched what our assessment predicted (symptom-to-repair accuracy), how their pricing compares to the local market average (cost fairness), and ratings from consumers who visited through Wrenchli (satisfaction).",
   },
   {
     icon: Clock,
     title: "When It Appears",
-    body: "A Verified Score is only displayed after a shop has at least 5 confirmed outcomes. New partner shops show a \u201CNew Partner\u201D badge while their score is building.",
+    body: "A Verified Score is only displayed after a shop has at least 5 confirmed outcomes. When the score launches, new partner shops will show a \u201CNew Partner\u201D badge while their score builds.",
   },
   {
     icon: ShieldCheck,
@@ -20,7 +20,7 @@ const sections = [
   {
     icon: Ban,
     title: "What It Is Not",
-    body: "The Verified Score cannot be purchased, boosted, or influenced by Wrenchli staff. Shops with higher scores appear earlier in consumer results — nothing else affects that ranking.",
+    body: "The Verified Score cannot be purchased, boosted, or influenced by Wrenchli staff. When scores exist, shops with higher scores will appear earlier in consumer results.",
   },
 ];
 
@@ -38,7 +38,7 @@ export default function VerifiedScore() {
             How the Verified Score Works
           </h1>
           <p className="text-sm mb-10" style={{ color: "#6B7280" }}>
-            Transparency is non-negotiable. Here's exactly how we score partner shops.
+            How the Verified Score will work. The Verified Score is part of the pilot's design. It is not live yet: no shop has a score, because a score only appears after a shop has at least 5 owner-confirmed outcomes, and the pilot's first repairs are still ahead of us. When it launches, the score will reflect three things:
           </p>
 
           <div className="space-y-6">

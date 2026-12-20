@@ -166,7 +166,6 @@ export default function FindShops() {
           const seen = new Set(merged.map((p) => p.name.trim().toLowerCase()));
           const fresh = spotlightShops.filter((s) => !seen.has(s.name.trim().toLowerCase()));
           merged = [...fresh, ...merged].sort((a, b) => {
-            if (!!a.wrenchli_verified !== !!b.wrenchli_verified) return a.wrenchli_verified ? -1 : 1;
             return (b.rating || 0) - (a.rating || 0);
           });
         }

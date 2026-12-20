@@ -24,7 +24,7 @@ const steps = [
 const benefits = [
   { icon: DollarSign, title: "True Price Transparency", desc: "Your assessment shows a fair cost range for the repair, based on typical parts and labor — before you ever talk to a shop." },
   { icon: ShieldCheck, title: "Local Shops and Dealerships", desc: "Independent shops and dealership service departments enrolled in our free referral pilot. You see your assessment first, and you decide who to contact." },
-  { icon: Star, title: "Outcomes on Record", desc: "Participating shops report the outcome of every referred repair, building a record tied to real work — not advertising." },
+  { icon: Star, title: "Outcomes on Record", desc: "Shops in the pilot agree to report the outcome of every referred repair, so the record builds from real work — not advertising. The first referred repairs are still ahead of us." },
   { icon: Calendar, title: "Assess Online, Anytime", desc: "Run your free assessment anytime. Where a participating shop is available, you can share it and reach out when it suits you." },
   { icon: Bell, title: "Status Updates", desc: "Get text and email notifications as your repair progresses. Know exactly when your vehicle will be ready." },
 ];

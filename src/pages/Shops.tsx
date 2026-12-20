@@ -17,8 +17,8 @@ import WaitlistForm from "@/components/WaitlistForm";
 const valueProps = [
   {
     icon: Users,
-    title: "Pre-Qualified Leads",
-    desc: "Every customer already knows their assessment and expected cost. No tire-kickers.",
+    title: "Pre-assessed customers",
+    desc: "Every driver who reaches your shop through Wrenchli already knows their assessment and expected cost range before they walk in.",
   },
   {
     icon: DollarSign,
@@ -33,7 +33,7 @@ const valueProps = [
   {
     icon: Star,
     title: "Report Outcomes",
-    desc: "After each referred repair, send back a short outcome report. Completed work builds your record in the program.",
+    desc: "After each referred repair, send back a short outcome report. Completed work is what will build your record in the program as the pilot runs.",
   },
 ];
 
@@ -46,7 +46,7 @@ const steps = [
   { num: "2", title: "Tell Us About Your Shop", desc: "Share your services, the makes you work on, and the jobs you want." },
   { num: "3", title: "Receive Stage 1 Packages", desc: "Each referral arrives as a Stage 1 package: the vehicle and the concern, with the owner's pre-assessment — never the owner's contact details." },
   { num: "4", title: "Accept and Report", desc: "Accept the jobs you want — the owner then contacts you directly. After the repair, send back a short outcome report." },
-  { num: "5", title: "Get Paid", desc: "Financing isn't available yet — it's coming soon." },
+  { num: "5", title: "Financing for Your Customers", desc: "Financing isn't available yet — it's coming soon." },
 ];
 
 
@@ -67,7 +67,7 @@ export default function Shops() {
               Grow Your Shop with Wrenchli
             </h1>
             <p className="mt-5 max-w-2xl mx-auto text-lg text-accent-foreground/80 leading-relaxed md:text-xl">
-              Pre-qualified leads. Free until your first five referred repairs. No upfront fees.
+              Pre-assessed customers. Free until your first five referred repairs. No upfront fees.
             </p>
             <p className="mt-8 mx-auto max-w-2xl rounded-xl border border-accent/40 bg-accent/10 px-6 py-4 text-lg font-semibold leading-relaxed">
               Now onboarding — our free referral pilot for independent
@@ -156,6 +156,9 @@ export default function Shops() {
             <h2 className="font-heading text-2xl font-bold text-center md:text-4xl mb-10">
               How It Works
             </h2>
+            <p className="text-center text-muted-foreground -mt-4 mb-8">
+              How it will work, step by step — the pilot is enrolling founding shops now:
+            </p>
           </SectionReveal>
           <div className="space-y-6">
             {steps.map((step, i) => (

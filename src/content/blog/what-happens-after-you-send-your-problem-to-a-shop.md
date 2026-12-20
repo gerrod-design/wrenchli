@@ -10,6 +10,8 @@ tags: ["referrals", "how Wrenchli works", "repair shops"]
 
 One shop at a time reviews your problem, and it answers within one business day. If it accepts, you contact the shop directly to arrange the work. If it declines, or the window passes with no answer, your problem is offered to the next shop instead. You are not broadcast to a list of shops, and you are not left waiting without a next step.
 
+This is the sequence the pilot is built to run, exactly as designed. The pilot is enrolling founding shops now and its first referred repairs have not happened yet, so read this as the commitment we are signing founding shops up to — not a report from repairs already done.
+
 Here is the sequence, step by step.
 
 **1. You send the problem.** From your assessment, you choose to send the problem to a shop. The package the shop reviews carries your vehicle's details, your description of the symptoms, the likely causes, and a fair cost range. On the pilot path, your name, email, and phone number are stripped out of that package. Our post on [what a shop sees before you say yes](https://www.wrenchli.net/blog/what-a-shop-sees-before-you-say-yes) covers exactly what is in the package and what is not.

@@ -12,7 +12,7 @@ const steps = [
   },
   {
     title: "We refer them to your shop",
-    body: "Partner shops receive the referral with the vehicle details, symptom description, likely causes, and a fair cost range attached.",
+    body: "When a driver chooses your shop, the referral reaches you with the vehicle details, symptom description, likely causes, and a fair cost range attached. We are building our founding partner group now, and founding shops help us prove this flow repair by repair.",
   },
   {
     title: "The customer arrives prepared",
@@ -20,16 +20,16 @@ const steps = [
   },
   {
     title: "You confirm the outcome",
-    body: "A 2-minute report: what you found, what was done, what it cost. This is the price of admission — and it's what makes every referral smarter.",
+    body: "After each referred repair, you send a short outcome report: what you found, what was done, what it cost. That report is the price of admission, and it is how the program's price ranges get honest. The outcome-reporting flow is being built with our founding partners now.",
   },
 ];
 
 const terms = [
   "Free referrals until your shop completes its first five referred repairs. No exclusivity, no volume commitments.",
   "Answer within one business day. Accept or decline each referral inside one business day; if the window passes, the customer is offered the next shop rather than left waiting. Declining costs nothing and carries no penalty.",
-  "The published range is the ceiling. For the agreed scope, your price stays within the Wrenchli range the customer saw. If the scope or the price has to change, the customer hears it before the additional work is done, and Wrenchli is notified the same day when a change takes the price above the range.",
-  "A written warranty is a condition of listing. Every listed shop declares a warranty of at least 12 months or 12,000 miles on its repairs, in writing.",
-  "Fees only on owner-confirmed completions. After the free first five, the founding rate is $50 per completed repair, capped at $299 a month, and a repair counts only when the car owner confirms it was done. Founding shops hold that rate in writing. The fee is never a percentage of the repair bill.",
+  "The range commitment we ask of founding partners: for the agreed scope, your price stays within the Wrenchli range the customer saw. If the scope or the price has to change, the customer hears it before the additional work is done, and you let Wrenchli know the same day when a change takes the price above the range. This is a term of joining the pilot, in writing, before your first referral.",
+  "The warranty we ask of founding partners: a written warranty of at least 12 months or 12,000 miles on your repairs, declared in writing when you join. It is one of the founding terms, and every founding shop agrees to it before its first referral.",
+  "Fees only on owner-confirmed completions. After the free first five, the founding rate is $50 per completed repair, capped at $299 a month, and a repair counts only when the car owner confirms it was done. Founding shops get that rate in writing before anything is charged. The fee is never a percentage of the repair bill.",
   "We never ask for your customer list. Not at listing, not ever after. Your customers remain yours.",
   "Customer details only after you accept. Before acceptance, a referral describes the vehicle, the problem, and the area, not the person. The customer's name, email, and phone number are shared only after you accept the job.",
   "Outcome report within 7 days for each referral you accept.",

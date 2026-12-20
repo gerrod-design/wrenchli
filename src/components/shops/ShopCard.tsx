@@ -1,4 +1,4 @@
-import { MapPin, Phone, Star, Clock, Shield, Building2, Heart, Mail } from "lucide-react";
+import { MapPin, Phone, Star, Clock, Building2, Heart, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -160,11 +160,6 @@ export default function ShopCard({ shop, onSchedule, capabilities, capacityLine 
             <h3 className="font-heading text-lg font-semibold text-card-foreground group-hover:text-accent transition-colors">
               {shop.name}
             </h3>
-            {shop.wrenchli_verified && isPartnered && !isDealer && (
-              <span title="Wrenchli Verified">
-                <Shield className="h-4 w-4 text-wrenchli-teal flex-shrink-0" />
-              </span>
-            )}
             {isPartnered && shop.pilot_status === "pilot_partner" && (
               <span
                 className="text-[10px] font-bold px-2 py-0.5 rounded-full"
