@@ -3585,6 +3585,73 @@ export type Database = {
         }
         Relationships: []
       }
+      vehicle_connections: {
+        // Smartcar connected-car connections. access_token / refresh_token
+        // exist in the schema but are NEVER granted to client roles
+        // (column-level revocation in the 20261219120000 migration): no
+        // client query can return them. All writes flow through the
+        // smartcar-connect edge function.
+        Row: {
+          access_token: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          last_reading_at: string | null
+          last_readings: Json | null
+          provider: string
+          provider_vehicle_id: string | null
+          refresh_token: string | null
+          scopes: string[]
+          status: string
+          token_expires_at: string | null
+          updated_at: string
+          user_id: string
+          vehicle_id: string
+        }
+        Insert: {
+          access_token?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_reading_at?: string | null
+          last_readings?: Json | null
+          provider?: string
+          provider_vehicle_id?: string | null
+          refresh_token?: string | null
+          scopes?: string[]
+          status?: string
+          token_expires_at?: string | null
+          updated_at?: string
+          user_id: string
+          vehicle_id: string
+        }
+        Update: {
+          access_token?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_reading_at?: string | null
+          last_readings?: Json | null
+          provider?: string
+          provider_vehicle_id?: string | null
+          refresh_token?: string | null
+          scopes?: string[]
+          status?: string
+          token_expires_at?: string | null
+          updated_at?: string
+          user_id?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_connections_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: true
+            referencedRelation: "user_vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_mileage_reading_disputes: {
         Row: {
           created_at: string

@@ -40,6 +40,11 @@ import { useResolvedVehiclePhoto, useVehicleOwnerPhoto } from "@/hooks/useVehicl
 import { attachVehiclePhotoIfSelected, type VehiclePhotoClient } from "@/lib/vehiclePhoto";
 import { claimHandoffsForVehicle, fetchAssessmentSummaries, type AssessmentSummary } from "@/lib/handoffLink";
 import { isSameVehicle, isUniqueViolation } from "@/lib/vehicleMatch";
+import {
+  findVehicleByVin,
+  resolveAddTarget,
+  type VehicleIdentityRow,
+} from "@/lib/vehicleIdentity";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 30 }, (_, i) => CURRENT_YEAR - i);
@@ -81,6 +86,10 @@ function AddVehicleDialog({
   const [mileage, setMileage] = useState("");
   const [nickname, setNickname] = useState("");
   const [vinDecoded, setVinDecoded] = useState(false);
+  // A loose description match (same year/make/model, different trim, no
+  // VIN to decide by) pauses the add and asks the owner — see the panel
+  // rendered below the form.
+  const [possibleDuplicate, setPossibleDuplicate] = useState<VehicleIdentityRow | null>(null);
   // Batch 5 (spec SS5): the raw VIN-decode result, persisted as the
   // vehicle's decoded identity (separate from the display strings) when
   // the vehicle is saved.
@@ -111,6 +120,7 @@ function AddVehicleDialog({
     setYear(""); setMake(""); setModel(""); setTrim("");
     setMileage(""); setNickname("");
     setVinDecoded(false);
+    setPossibleDuplicate(null);
     setVinDecodeResult(null);
     setPhotoFile(null);
     setPhotoSkipped(false);
@@ -155,73 +165,85 @@ function AddVehicleDialog({
     }
   };
 
-  const handleSubmit = async () => {
-    if (!user || !year || !make || !model) return;
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("user_vehicles")
-        .insert({
-          user_id: user.id,
-          year: parseInt(year),
-          make,
-          model,
-          trim: trim || null,
-          vin: vin.length === 17 ? vin : null,
-          nickname: nickname || null,
-          // Batch 5 (spec SS5): persist the decode itself as identity.
-          ...(vinDecodeResult
-            ? {
-                vin_decoded_line: vinDecodeResult.Model || null,
-                vin_decoded_trim: vinDecodeResult.Trim || null,
-                vin_decoded_series: vinDecodeResult.Series || null,
-                vin_decoded_body: vinDecodeResult.BodyClass || null,
-                vin_decoded_drivetrain: vinDecodeResult.DriveType || null,
-                vin_decoded_year: vinDecodeResult.ModelYear ? parseInt(vinDecodeResult.ModelYear) : null,
-                vin_decoded_make: vinDecodeResult.Make || null,
-                vin_decode_provider: "vPIC (NHTSA)",
-                vin_decoded_at: new Date().toISOString(),
-                vin_trim_known_gap: !vinDecodeResult.Trim,
-              }
-            : {}),
-        })
-        .select("id")
-        .single();
+  // The insert itself, with the database uniqueness rule as the safety
+  // net: a 23505 resolves to the existing vehicle (by description, or by
+  // VIN when the description has drifted) so the owner hears "already in
+  // your garage" instead of a database error. (useGarageSync treats
+  // 23505 the same way.) Identity is normally settled before this runs —
+  // see handleSubmit — so this path is the backstop, not the plan.
+  const insertVehicle = async (): Promise<{
+    addedId: string;
+    alreadyInGarage: boolean;
+  }> => {
+    if (!user) throw new Error("Failed to add vehicle");
+    const { data, error } = await supabase
+      .from("user_vehicles")
+      .insert({
+        user_id: user.id,
+        year: parseInt(year),
+        make,
+        model,
+        trim: trim || null,
+        vin: vin.length === 17 ? vin : null,
+        nickname: nickname || null,
+        // Batch 5 (spec SS5): persist the decode itself as identity.
+        ...(vinDecodeResult
+          ? {
+              vin_decoded_line: vinDecodeResult.Model || null,
+              vin_decoded_trim: vinDecodeResult.Trim || null,
+              vin_decoded_series: vinDecodeResult.Series || null,
+              vin_decoded_body: vinDecodeResult.BodyClass || null,
+              vin_decoded_drivetrain: vinDecodeResult.DriveType || null,
+              vin_decoded_year: vinDecodeResult.ModelYear ? parseInt(vinDecodeResult.ModelYear) : null,
+              vin_decoded_make: vinDecodeResult.Make || null,
+              vin_decode_provider: "vPIC (NHTSA)",
+              vin_decoded_at: new Date().toISOString(),
+              vin_trim_known_gap: !vinDecodeResult.Trim,
+            }
+          : {}),
+      })
+      .select("id")
+      .single();
 
-      // Duplicate add: the per-owner uniqueness rule (unique index on
-      // year/make/model/trim) rejects a vehicle that is already in the
-      // garage with a raw 23505, whose message names the database
-      // constraint. Resolve it to the existing vehicle and continue down
-      // the success path with that vehicle's id, so the owner hears
-      // "already in your garage" instead of a database error.
-      // (useGarageSync already treats 23505 the same way.)
-      let addedId = data?.id as string | undefined;
-      let alreadyInGarage = false;
-      if (error) {
-        if (!isUniqueViolation(error)) throw error;
-        const { data: existingRows } = await supabase
-          .from("user_vehicles")
-          .select("id, year, make, model, trim")
-          .eq("user_id", user.id)
-          .eq("is_active", true);
-        const existing = (existingRows ?? []).find((row) =>
+    let addedId = data?.id as string | undefined;
+    let alreadyInGarage = false;
+    if (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const { data: existingRows } = await supabase
+        .from("user_vehicles")
+        .select("id, year, make, model, trim, vin")
+        .eq("user_id", user.id)
+        .eq("is_active", true);
+      const rows = existingRows ?? [];
+      const existing =
+        rows.find((row) =>
           isSameVehicle(row, {
             year: parseInt(year),
             make,
             model,
             trim: trim || null,
           }),
-        );
-        if (!existing) throw error;
-        addedId = existing.id;
-        alreadyInGarage = true;
-      }
-      if (!addedId) throw new Error("Failed to add vehicle");
+        ) ?? findVehicleByVin(rows, vin.length === 17 ? vin : null);
+      if (!existing) throw error;
+      addedId = existing.id;
+      alreadyInGarage = true;
+    }
+    if (!addedId) throw new Error("Failed to add vehicle");
+    return { addedId, alreadyInGarage };
+  };
 
-      // Batch 5 (R-50): a mileage typed at add time becomes the vehicle's
-      // first ledger reading — dated today, sourced to the owner — never a
-      // bare attribute on the vehicle row.
-      if (mileage) {
+  // Everything after a vehicle id is known — newly created or already
+  // in the Garage — is shared: the first mileage reading, the recall
+  // check, the photo attach, the assessment claim, and the outcome
+  // toast. Landing on an existing vehicle runs the same steps, so
+  // anything the owner typed (mileage, photo) still lands on the one
+  // record for that vehicle.
+  const completeAdd = async (addedId: string, alreadyInGarage: boolean) => {
+    if (!user) return;
+    // Batch 5 (R-50): a mileage typed at add time becomes the vehicle's
+    // first ledger reading — dated today, sourced to the owner — never a
+    // bare attribute on the vehicle row.
+    if (mileage) {
         const { error: readingError } = await supabase.from("vehicle_mileage_readings").insert({
           vehicle_id: addedId,
           owner_user_id: user.id,
@@ -290,13 +312,82 @@ function AddVehicleDialog({
         // claim is best-effort; ignore
       }
 
-      toast.success(
-        alreadyInGarage
-          ? "That vehicle is already in your garage."
-          : "Vehicle added to your garage!",
-      );
-      onAdded(addedId);
-      setAddedVehicleId(addedId);
+    toast.success(
+      alreadyInGarage
+        ? "That vehicle is already in your garage."
+        : "Vehicle added to your garage!",
+    );
+    onAdded(addedId);
+    setAddedVehicleId(addedId);
+  };
+
+  const handleSubmit = async () => {
+    if (!user || !year || !make || !model) return;
+    setLoading(true);
+    try {
+      // One vehicle, one description: settle identity BEFORE writing a
+      // row. A VIN match is conclusive — the same physical vehicle,
+      // whatever description this attempt carries — so land on the
+      // existing record. An exact description match is the database
+      // rule restated. A loose description match with no VIN on either
+      // side to decide by asks the owner (see the prompt panel below)
+      // instead of silently creating a second description.
+      const { data: ownedRows } = await supabase
+        .from("user_vehicles")
+        .select("id, year, make, model, trim, vin")
+        .eq("user_id", user.id)
+        .eq("is_active", true);
+      const target = resolveAddTarget(ownedRows ?? [], {
+        year: parseInt(year),
+        make,
+        model,
+        trim: trim || null,
+        vin: vin.length === 17 ? vin : null,
+      });
+      if (target.action === "existing") {
+        await completeAdd(target.vehicle.id, true);
+        return;
+      }
+      if (target.action === "prompt") {
+        setPossibleDuplicate(target.vehicle);
+        return;
+      }
+      const { addedId, alreadyInGarage } = await insertVehicle();
+      await completeAdd(addedId, alreadyInGarage);
+    } catch (err: any) {
+      console.error("[Garage] add error:", err);
+      toast.error(err?.message || "Failed to add vehicle");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // The prompt panel's two answers. "Open the existing one" runs the
+  // normal completion against the vehicle already in the Garage (any
+  // mileage or photo typed here still lands on that one record).
+  // "Add as a separate vehicle" is the owner's explicit word that this
+  // is a different vehicle, and only then is a second row created.
+  const handleOpenExisting = async () => {
+    if (!possibleDuplicate) return;
+    const id = possibleDuplicate.id;
+    setPossibleDuplicate(null);
+    setLoading(true);
+    try {
+      await completeAdd(id, true);
+    } catch (err: any) {
+      console.error("[Garage] add error:", err);
+      toast.error(err?.message || "Failed to add vehicle");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddSeparate = async () => {
+    setPossibleDuplicate(null);
+    setLoading(true);
+    try {
+      const { addedId, alreadyInGarage } = await insertVehicle();
+      await completeAdd(addedId, alreadyInGarage);
     } catch (err: any) {
       console.error("[Garage] add error:", err);
       toast.error(err?.message || "Failed to add vehicle");
@@ -440,6 +531,25 @@ function AddVehicleDialog({
                   tone="light"
                 />
               )}
+            </div>
+          )}
+          {possibleDuplicate && (
+            <div className="space-y-2 rounded-lg border border-accent/20 bg-accent/5 p-3">
+              <p className="text-xs font-semibold">This looks like a vehicle already in your garage</p>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                You already have a {possibleDuplicate.year} {possibleDuplicate.make} {possibleDuplicate.model}
+                {possibleDuplicate.trim ? ` (${possibleDuplicate.trim})` : ""}. One vehicle should only
+                have one record. If this is that same vehicle, open the one you have. If it is a
+                different vehicle, you can add it separately.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" onClick={handleOpenExisting} disabled={loading}>
+                  Open the existing one
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={handleAddSeparate} disabled={loading}>
+                  Add as a separate vehicle
+                </Button>
+              </div>
             </div>
           )}
         </div>

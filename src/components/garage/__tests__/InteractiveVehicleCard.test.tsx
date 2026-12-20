@@ -1,9 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import InteractiveVehicleCard from "@/components/garage/InteractiveVehicleCard";
 import type { CloudVehicle } from "@/hooks/useCloudVehicles";
 import type { MileageReading } from "@/lib/mileage";
+
+const mockSetPhoto = vi.hoisted(() => vi.fn());
 
 vi.mock("@/hooks/useVehicleOwnerPhoto", () => ({
   useResolvedVehiclePhoto: (photoUrl: string | null) => ({
@@ -11,7 +13,7 @@ vi.mock("@/hooks/useVehicleOwnerPhoto", () => ({
     loading: false,
   }),
   useVehicleOwnerPhoto: () => ({
-    setPhoto: vi.fn(),
+    setPhoto: mockSetPhoto,
     removePhoto: vi.fn(),
     busy: false,
   }),
@@ -70,11 +72,21 @@ function renderCard(vehicle: CloudVehicle, onDelete = vi.fn(), onEdit = vi.fn(),
 }
 
 describe("InteractiveVehicleCard photo rendering", () => {
-  it("shows the fallback and an add-photo button when there is no owner photo", () => {
+  beforeEach(() => {
+    mockSetPhoto.mockReset();
+    mockSetPhoto.mockResolvedValue("user-1/veh-1/123-owner-photo.jpg");
+  });
+
+  it("shows the Direction C invitation empty state when there is no owner photo", () => {
     const { container } = renderCard({ ...baseVehicle, photo_url: null });
 
     expect(screen.getByTestId("vehicle-photo-fallback")).toBeInTheDocument();
-    expect(screen.getByText("Add a photo of your car")).toBeInTheDocument();
+    expect(screen.getByText("Make it yours")).toBeInTheDocument();
+    expect(screen.getByText(/Add a photo of your M850i/)).toBeInTheDocument();
+    expect(screen.getByText("Take photo")).toBeInTheDocument();
+    expect(screen.getByText("Upload photo")).toBeInTheDocument();
+    // The redrawn silhouette stands in for the photo inside the frame.
+    expect(container.querySelector("svg")).not.toBeNull();
     expect(container.querySelector("img")).toBeNull();
   });
 
@@ -102,13 +114,22 @@ describe("InteractiveVehicleCard photo rendering", () => {
     expect(screen.queryByTestId("vehicle-photo-fallback")).toBeNull();
   });
 
-  it("calls onEdit with the vehicle when the add-photo button is clicked", () => {
-    const onEdit = vi.fn();
-    renderCard({ ...baseVehicle, photo_url: null }, vi.fn(), onEdit);
+  it("uploads through the existing photo flow when a file is chosen in the empty state", async () => {
+    const { container } = renderCard({ ...baseVehicle, photo_url: null });
 
-    fireEvent.click(screen.getByText("Add a photo of your car"));
+    const fileInputs = container.querySelectorAll('input[type="file"]');
+    expect(fileInputs).toHaveLength(2);
+    const file = new File(["fake-image"], "car.jpg", { type: "image/jpeg" });
+    // The second input is Upload photo (the first is Take photo / camera).
+    fireEvent.change(fileInputs[1], { target: { files: [file] } });
 
-    expect(onEdit).toHaveBeenCalledWith(baseVehicle);
+    await waitFor(() => expect(mockSetPhoto).toHaveBeenCalledWith(file));
+    // The uploaded path resolves to a signed URL and the photo hero shows.
+    await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(
+      "https://signed.example/hero.jpg",
+    );
+    expect(screen.queryByTestId("vehicle-photo-fallback")).toBeNull();
   });
 });
 

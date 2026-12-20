@@ -23,6 +23,15 @@ export interface GarageVehicle {
   vin?: string;
   color?: string; // hex color
   bodyType?: string; // sedan, suv, truck, etc.
+  /**
+   * Owner photo reference (a garage-vehicle-media storage path or a direct
+   * URL), resolved at render by useResolvedVehiclePhoto. Optional and not
+   * populated by any current save flow — local garage vehicles are created
+   * from VIN decode / manual entry, which carry no photo. The compact card
+   * renders the photo thumbnail when one is present and the drawn
+   * silhouette otherwise (Direction C).
+   */
+  photoUrl?: string | null;
   savedAt: string;
   lastUsed: string;
   diagnosticHistory: DiagnosticHistoryEntry[];
@@ -127,6 +136,7 @@ export function useGarage() {
         vin: v.vin,
         color: v.color,
         bodyType: v.bodyType,
+        photoUrl: v.photoUrl ?? null,
         savedAt: now,
         lastUsed: now,
         diagnosticHistory: [],

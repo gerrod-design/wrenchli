@@ -5,7 +5,7 @@
 // materialized by the coordinator.
 
 export type MileageUnit = 'mi' | 'km';
-export type MileageSource = 'owner_reported' | 'dashboard_photo' | 'shop_document' | 'purchase_document';
+export type MileageSource = 'owner_reported' | 'dashboard_photo' | 'shop_document' | 'purchase_document' | 'connected_car';
 export type ReadingLayer = 'reported' | 'observed';
 export type ReadingStatus = 'current' | 'superseded' | 'disputed';
 
@@ -115,6 +115,7 @@ export const SOURCE_LABELS: Record<MileageSource, string> = {
   dashboard_photo: 'dashboard photo',
   shop_document: 'shop document',
   purchase_document: 'purchase document',
+  connected_car: 'from your car',
 };
 
 const MONTH_NAMES = [

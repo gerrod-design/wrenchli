@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGarage, type GarageVehicle } from "@/hooks/useGarage";
+import { findVehicleByVin } from "@/lib/vehicleIdentity";
 import { toast } from "sonner";
 
 export interface CloudVehicle {
@@ -99,14 +100,20 @@ export function useGarageSync() {
     let synced = 0;
     try {
       for (const local of garage.vehicles) {
-        // Check if already exists in cloud
-        const exists = cloudVehicles.some(
-          (cv) =>
-            cv.year === parseInt(local.year) &&
-            cv.make === local.make &&
-            cv.model === local.model &&
-            (cv.trim || "") === (local.trim || "")
-        );
+        // Check if already exists in cloud — by VIN first (the same
+        // physical vehicle, whatever description either side carries),
+        // then by the year/make/model/trim description.
+        const exists =
+          (local.vin
+            ? !!findVehicleByVin(cloudVehicles, local.vin)
+            : false) ||
+          cloudVehicles.some(
+            (cv) =>
+              cv.year === parseInt(local.year) &&
+              cv.make === local.make &&
+              cv.model === local.model &&
+              (cv.trim || "") === (local.trim || "")
+          );
         if (exists) continue;
 
         const { error } = await supabase.from("user_vehicles").insert({

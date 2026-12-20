@@ -249,6 +249,21 @@ async function resolveOrCreateGarageVehicle(
       .eq("user_id", ownerUserId);
     if (ownedError || !Array.isArray(owned)) return null;
 
+    // VIN identity first: a VIN match is the same physical vehicle,
+    // whatever description the snapshot carries — link to that record
+    // instead of creating a second description of it. More than one
+    // VIN match means the Garage already holds duplicates; fail safe
+    // (save unlinked) rather than guess which one owns the assessment.
+    if (snapshotVin) {
+      const vinMatches = owned.filter(
+        (v: Record<string, unknown>) =>
+          typeof v.vin === "string" &&
+          v.vin.trim().toUpperCase() === snapshotVin,
+      );
+      if (vinMatches.length === 1) return vinMatches[0].id as string;
+      if (vinMatches.length > 1) return null;
+    }
+
     const matches = owned.filter((v: Record<string, unknown>) => {
       if (v.year !== year) return false;
       if (

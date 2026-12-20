@@ -8,6 +8,7 @@ import type { GarageVehicle } from "@/hooks/useGarage";
 import VehicleSilhouette, { DEFAULT_COLOR } from "@/components/vehicle/VehicleSilhouette";
 import VehicleColorPicker from "@/components/vehicle/VehicleColorPicker";
 import { useRecallCount } from "@/hooks/useRecallCount";
+import { useResolvedVehiclePhoto } from "@/hooks/useVehicleOwnerPhoto";
 
 interface Props {
   vehicle: GarageVehicle;
@@ -44,6 +45,10 @@ export default function GarageVehicleCard({ vehicle, isActive, onRemove, onRenam
   const displayName = [vehicle.year, vehicle.make, vehicle.model, vehicle.trim].filter(Boolean).join(" ");
   const details = [vehicle.engine, vehicle.transmission].filter(Boolean).join(" • ");
   const { count: recallCount } = useRecallCount(vehicle.make, vehicle.model, vehicle.year);
+  // Direction C: when the vehicle has an owner photo, its thumbnail replaces
+  // the silhouette on the compact card too (previously the compact card
+  // could never show a photo). Same resolution path as the main card.
+  const { url: photoThumbUrl } = useResolvedVehiclePhoto(vehicle.photoUrl);
 
   const history = vehicle.diagnosticHistory || [];
 
@@ -64,12 +69,21 @@ export default function GarageVehicleCard({ vehicle, isActive, onRemove, onRenam
   return (
     <div className="rounded-xl border border-border bg-card p-4 space-y-2">
       <div className="flex items-start gap-3">
-        {/* Vehicle silhouette */}
-        <VehicleSilhouette
-          bodyType={vehicle.bodyType || "sedan"}
-          color={vehicle.color || DEFAULT_COLOR.hex}
-          className="w-24 h-12 shrink-0"
-        />
+        {/* Owner photo thumbnail when one exists, drawn silhouette otherwise */}
+        {photoThumbUrl ? (
+          <img
+            src={photoThumbUrl}
+            alt={displayName}
+            className="w-24 h-12 shrink-0 rounded-md object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <VehicleSilhouette
+            bodyType={vehicle.bodyType || "sedan"}
+            color={vehicle.color || DEFAULT_COLOR.hex}
+            className="w-24 h-12 shrink-0"
+          />
+        )}
 
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">

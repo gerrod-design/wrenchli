@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { AssessmentSummary } from "@/lib/handoffLink";
 import { Link, useNavigate } from "react-router-dom";
-import { MoreHorizontal, Trash2, Edit2, Search, AlertTriangle, Clock, Camera } from "lucide-react";
+import { MoreHorizontal, Trash2, Edit2, Search, AlertTriangle, Clock, Camera, Upload } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -11,7 +12,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { CloudVehicle } from "@/hooks/useCloudVehicles";
 import { formatReadingDate, formatReadingLabel, type MileageReading } from "@/lib/mileage";
-import { useResolvedVehiclePhoto } from "@/hooks/useVehicleOwnerPhoto";
+import { useResolvedVehiclePhoto, useVehicleOwnerPhoto } from "@/hooks/useVehicleOwnerPhoto";
 import VehicleSilhouette, { DEFAULT_COLOR } from "@/components/vehicle/VehicleSilhouette";
 import { cn } from "@/lib/utils";
 
@@ -140,8 +141,43 @@ export default function InteractiveVehicleCard({ vehicle, latestReading, unreadR
   const bodyType = detectBodyType(vehicle.make, vehicle.model);
   // Owner photo only: user_vehicles.photo_url holds a private-storage path
   // (resolved to a signed URL at render) or a direct URL. No stock imagery —
-  // when the owner has not added a photo, the card shows a silhouette.
-  const { url: displayPhotoUrl, loading: photoLoading } = useResolvedVehiclePhoto(vehicle.photo_url);
+  // when the owner has not added a photo, the card shows the invitation
+  // empty state (Direction C) with the drawn silhouette as the fallback.
+  //
+  // A photo uploaded from this card goes through the same flow as the Edit
+  // Vehicle dialog (useVehicleOwnerPhoto -> garage-vehicle-media storage +
+  // user_vehicles.photo_url update). The returned path is kept as a local
+  // override so the photo shows immediately; once the parent refetches and
+  // vehicle.photo_url catches up, the override is dropped.
+  const [uploadedPhotoPath, setUploadedPhotoPath] = useState<string | null>(null);
+  useEffect(() => {
+    setUploadedPhotoPath(null);
+  }, [vehicle.id, vehicle.photo_url]);
+  const { url: displayPhotoUrl, loading: photoLoading } = useResolvedVehiclePhoto(
+    uploadedPhotoPath ?? vehicle.photo_url
+  );
+  const { setPhoto, busy: photoBusy } = useVehicleOwnerPhoto(vehicle.id);
+  const reactId = useId();
+  const cameraInputId = `${reactId}-card-camera`;
+  const uploadInputId = `${reactId}-card-upload`;
+
+  const handlePhotoFile = async (file: File) => {
+    try {
+      const path = await setPhoto(file);
+      setUploadedPhotoPath(path);
+      toast.success("Vehicle photo updated");
+    } catch {
+      toast.error("Could not save the photo. Please try again.");
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = "";
+    if (file) {
+      void handlePhotoFile(file);
+    }
+  };
 
   const displayName = vehicle.nickname || `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
   const subtitle = vehicle.nickname
@@ -254,27 +290,70 @@ export default function InteractiveVehicleCard({ vehicle, latestReading, unreadR
           <div
             data-testid="vehicle-photo-fallback"
             className={cn(
-              "relative w-full h-48 flex flex-col items-center justify-center gap-3 transition-transform duration-500 ease-out",
+              "relative w-full transition-transform duration-500 ease-out",
               hovered ? "-translate-y-1" : ""
             )}
           >
             {photoLoading ? (
-              <div className="w-8 h-8 border-2 border-white/10 border-t-accent rounded-full animate-spin" />
+              <div className="w-full h-48 flex items-center justify-center">
+                <div className="w-8 h-8 border-2 border-white/10 border-t-accent rounded-full animate-spin" />
+              </div>
             ) : (
               <>
-                <VehicleSilhouette
-                  bodyType={bodyType}
-                  color={DEFAULT_COLOR.hex}
-                  className="w-56 h-24 opacity-60"
-                />
-                <button
-                  type="button"
-                  onClick={() => onEdit(vehicle)}
-                  className="flex items-center gap-1.5 text-xs font-medium text-white/50 hover:text-white transition-colors"
-                >
-                  <Camera className="h-3.5 w-3.5" />
-                  Add a photo of your car
-                </button>
+                {/* Direction C empty state: the silhouette sits inside a
+                    photo-shaped dashed frame, and the two actions are the
+                    same Take photo / Upload photo inputs the photo picker
+                    uses, wired to the same upload flow. */}
+                <div className="w-full h-40 rounded-xl border-[1.5px] border-dashed border-white/25 flex flex-col items-center justify-center px-4 py-3">
+                  <VehicleSilhouette
+                    bodyType={bodyType}
+                    color={DEFAULT_COLOR.hex}
+                    className="w-52 h-[5.25rem]"
+                  />
+                  <p className="text-sm font-bold text-white mt-1.5">Make it yours</p>
+                  <p className="text-xs text-white/50 text-center mt-0.5">
+                    Add a photo of your {vehicle.model}. Front 3/4 view works best.
+                  </p>
+                </div>
+                <div className="flex items-center justify-center gap-2 mt-3">
+                  <label
+                    htmlFor={cameraInputId}
+                    className={cn(
+                      "inline-flex items-center gap-2 rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold text-white cursor-pointer transition-colors hover:bg-white/10",
+                      photoBusy && "pointer-events-none opacity-50"
+                    )}
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    Take photo
+                    <input
+                      id={cameraInputId}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      disabled={photoBusy}
+                      onChange={handleFileChange}
+                    />
+                  </label>
+                  <label
+                    htmlFor={uploadInputId}
+                    className={cn(
+                      "inline-flex items-center gap-2 rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold text-white cursor-pointer transition-colors hover:bg-white/10",
+                      photoBusy && "pointer-events-none opacity-50"
+                    )}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    Upload photo
+                    <input
+                      id={uploadInputId}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={photoBusy}
+                      onChange={handleFileChange}
+                    />
+                  </label>
+                </div>
               </>
             )}
           </div>

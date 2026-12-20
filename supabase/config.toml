@@ -164,3 +164,6 @@ verify_jwt = false
 
 [functions.referral-media-sign]
 verify_jwt = false
+
+[functions.smartcar-connect]
+verify_jwt = true

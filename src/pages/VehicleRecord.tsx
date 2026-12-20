@@ -13,6 +13,7 @@ import {
   VehicleRecordSections,
 } from "@/components/garage/VehicleRecordSections";
 import MileageLedgerSection, { type OdometerPhotoResult } from "@/components/garage/MileageLedgerSection";
+import ConnectedCarSection from "@/components/garage/ConnectedCarSection";
 import JourneyPlanSection from "@/components/garage/JourneyPlanSection";
 import { VehicleRecordProvider, useVehicleRecordContext } from "@/contexts/VehicleRecordContext";
 import VehicleAssessmentsSection from "@/components/garage/VehicleAssessmentsSection";
@@ -446,6 +447,12 @@ function VehicleRecordView({ vehicleId }: { vehicleId?: string }) {
             onReadOdometerPhoto={readOdometerPhoto}
           />
         </div>
+
+        <ConnectedCarSection
+          vehicleId={vehicle.id}
+          make={vehicle.make}
+          onReadingsUpdated={record.refresh}
+        />
 
         <DrivingProfileCard vehicle={vehicle} onSave={record.saveProfileFields} />
 
