@@ -183,6 +183,16 @@ function buildPriceBlock(entry: RepairRateEntry): PriceBlock {
 }
 
 function notPublishedMessage(entry: RepairRateEntry): string {
+  // A SOUND entry passed grading, so it can only be held by the range
+  // check (hasValidRanges). Don't say it failed grading.
+  if (entry.verdict === "SOUND") {
+    return (
+      `Wrenchli's price book has an entry for ${entry.label}, but its range ` +
+      "is not published right now: every figure we serve also has to pass " +
+      "a check on its numbers, and this one is on hold. We would rather " +
+      "tell you that than hand you a number we cannot stand behind."
+    );
+  }
   return (
     `Wrenchli's price book has an entry for ${entry.label}, but its range ` +
     "is not published yet: every figure we serve has to pass our " +
