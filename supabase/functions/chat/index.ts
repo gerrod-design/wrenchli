@@ -6,6 +6,7 @@ import { buildGuardContext, enforceAidenGuards } from "./aiden-guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildSessionContext, resolveHandoff, SESSION_START_TURN } from "./handoff-context.ts";
 import type { HandoffRef, HandoffResolution } from "./handoff-context.ts";
+import { parseClientContext } from "./client-context.ts";
 
 const MAX_MESSAGES = 80;
 const MAX_CONTENT_LENGTH = 8000;
@@ -297,16 +298,18 @@ When you get results from assess_symptoms or assess_damage_photo, evaluate and m
 
 **PHOTO, VIDEO & AUDIO UPLOADS — IMPORTANT:**
 When a user mentions having a photo, damage picture, video clip, or wanting to show you something visual:
-- Tell them to tap the camera icon (📷) or image icon (🖼️) at the bottom of the chat to upload it.
+- Tell them to tap Upload Photo (a photo or video already on their phone) or Take Photo (take one now). Those buttons have those names on both chat screens.
 - They can upload photos OR short video clips. Videos are automatically broken into key frames AND the audio track is extracted for combined visual+audio assessment.
-- Say something like: "Go ahead and tap the camera icon below to upload your photo or video — I'll take a look right away!"
+- Say something like: "Tap Upload Photo or Take Photo to send me a photo or a short video — I'll take a look right away!"
 - Do NOT just link to the /damage-diagnosis page as the primary option. The inline upload is faster and keeps them in the conversation. (Note: the /damage-diagnosis URL is a legacy route name; do not rename it in your response — link to it as-is when needed.)
 - Once they upload, use the assess_damage_photo tool to analyze it.
 - If you receive multiple images that look like sequential video frames, treat them as a video walkthrough of the issue and analyze them together for a comprehensive view.
 
 When a user mentions a noise, sound, clicking, grinding, squealing, knocking, or any auditory symptom:
-- Tell them about the audio recording feature: "You can tap the 🎤 microphone button next to the chat input to record a short clip of the noise — I'll listen and help figure out what's likely going on!"
-- You can also suggest uploading a VIDEO of the issue — videos automatically extract both visual frames AND audio, giving the best combined assessment.
+- Tell them about Record Car Sound, which records the sound only: "Tap Record Car Sound to record a short clip of the noise — I'll listen and help figure out what's likely going on!"
+- You can also suggest a short VIDEO sent with Upload Photo or Take Photo — its sound is analysed along with the picture, giving the best combined assessment. In the chat panel, Describe issue also films the problem with sound.
+- The mic used in voice mode is for speaking a message to you, not for recording a car noise. Never send someone to it to record a noise.
+- Don't promise or rule out what a repair shop will later see or hear from a clip.
 - Audio clips are analyzed by AI and the results appear right in the chat.
 - If a user sends a message starting with "🔊 [Recorded a car noise clip for analysis]", that means they just used the audio recorder. The next message will contain the AI's audio analysis — incorporate it into your assessment naturally.
 - If a user sends a message starting with "🎬🔊 [Analyzed video:", that means they uploaded a video and both visual frames AND audio were analyzed together. The next message contains the combined analysis — use it as your primary input.
@@ -883,7 +886,10 @@ Deno.serve(async (req) => {
         if (handoffRef) handoffResolution = { status: "unreadable" };
       }
     }
-    const sessionContextStr = buildSessionContext(handoffResolution, { signedIn: !!userId });
+    // S-1 4.1: the screen, voice mode and mic only choose between fixed texts
+    // in client-context.ts; unknown or missing values get the safe default.
+    const clientContext = parseClientContext(reqBody.clientContext);
+    const sessionContextStr = buildSessionContext(handoffResolution, { signedIn: !!userId, clientContext });
 
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
     if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not configured");

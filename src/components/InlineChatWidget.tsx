@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Msg } from "./chatbot/types";
 import { streamChat } from "./chatbot/streamChat";
+import type { ChatClientContext } from "./chatbot/streamChat";
 import MechanicAvatar, { type AgentType } from "./MechanicAvatar";
 import { sanitizeVin, isValidVin, decodeVin, type DecodedVehicle } from "@/lib/vinDecoder";
 import { extractVideoFrames, isVideoFile, MAX_VIDEO_SIZE } from "@/lib/videoFrameExtractor";
@@ -227,6 +228,25 @@ export default function InlineChatWidget() {
 
   const removePendingPhoto = (i: number) => setPendingPhotos((p) => p.filter((_, idx) => idx !== i));
 
+  // S-1 4.1 item 5: send the login the way the chat panel does, so Aiden's
+  // signed-in fact is right on this screen too.
+  const getAuthToken = useCallback(async (): Promise<string | undefined> => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      return data.session?.access_token ?? undefined;
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  // S-1 4.1: tells the chat function this is the inline widget, whether the
+  // reply will be spoken here (the same check onDone uses) and whether the mic works.
+  const getClientContext = useCallback((): ChatClientContext => ({
+    surface: "inline_widget",
+    voiceMode: voiceEnabledStateRef.current && voiceOwnerRef.current === VOICE_OWNER,
+    micAvailable: supportsSTT,
+  }), [supportsSTT]);
+
   const send = useCallback(async (override?: string) => {
     const text = (override ?? input).trim();
     if ((!text && pendingPhotos.length === 0) || loading) return;
@@ -267,6 +287,8 @@ export default function InlineChatWidget() {
     try {
       await streamChat({
         messages: [...messages, userMsg],
+        authToken: await getAuthToken(),
+        clientContext: getClientContext(),
         onDelta: upsert,
         onDone: () => {
           setLoading(false);
@@ -285,7 +307,7 @@ export default function InlineChatWidget() {
       upsert("Sorry, something went wrong. Please try again.");
       setLoading(false);
     }
-  }, [input, loading, messages, pendingPhotos]);
+  }, [input, loading, messages, pendingPhotos, getAuthToken, getClientContext]);
 
   // Auto-send when voice recognition ends with transcript
   const sendRef = useRef(send);

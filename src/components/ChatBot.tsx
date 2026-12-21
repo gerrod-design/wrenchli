@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Msg } from "./chatbot/types";
 import { streamChat } from "./chatbot/streamChat";
+import type { ChatClientContext } from "./chatbot/streamChat";
 import {
   HANDOFF_PENDING_EVENT,
   consumePendingHandoff,
@@ -346,6 +347,17 @@ export default function ChatBot() {
     }
   }, []);
 
+  // S-1 4.1: tells the chat function this is the chat panel, whether the
+  // reply will be spoken here (the same check onDone uses) and whether the mic works.
+  const getClientContext = useCallback((): ChatClientContext => {
+    const activeOwner = voiceOwnerRef.current;
+    return {
+      surface: "chat_panel",
+      voiceMode: voiceEnabledStateRef.current && (!activeOwner || activeOwner === VOICE_OWNER),
+      micAvailable: supportsSTT,
+    };
+  }, [supportsSTT]);
+
   // Continuity Phase 1: open a handoff-seeded conversation. The server holds
   // the snapshot; this only passes the opaque reference and streams Aiden's
   // opening line (the server composes it from the snapshot it resolved).
@@ -381,6 +393,7 @@ export default function ChatBot() {
         sessionStart: true,
         handoff: toChatHandoffParam(candidate.ref, candidate.expiredHint),
         authToken: await getAuthToken(),
+        clientContext: getClientContext(),
         onDelta: upsert,
         onDone: () => setLoading(false),
         onError: (msg) => { upsert(msg); setLoading(false); },
@@ -390,7 +403,7 @@ export default function ChatBot() {
       upsert("Sorry, something went wrong. Please try again.");
       setLoading(false);
     }
-  }, [ensureActiveConversation, setMessages, getAuthToken]);
+  }, [ensureActiveConversation, setMessages, getAuthToken, getClientContext]);
 
   // Fire the handoff session start when a handoff candidate exists and the
   // user has not spoken in this conversation yet: the pending one from the
@@ -499,6 +512,7 @@ export default function ChatBot() {
         vehicleContext,
         handoff: activeHandoff && activeId === seededConvId ? toChatHandoffParam(activeHandoff) : undefined,
         authToken: await getAuthToken(),
+        clientContext: getClientContext(),
         onDelta: upsert,
         onDone: () => {
           setLoading(false);
@@ -517,7 +531,7 @@ export default function ChatBot() {
       upsert("Sorry, something went wrong. Please try again.");
       setLoading(false);
     }
-  }, [input, loading, messages, pendingPhotos, setMessages, ensureActiveConversation, activeHandoff, seededConvId, activeId, getAuthToken]);
+  }, [input, loading, messages, pendingPhotos, setMessages, ensureActiveConversation, activeHandoff, seededConvId, activeId, getAuthToken, getClientContext]);
 
   const handleVinDecoded = useCallback((vehicle: DecodedVehicle) => {
     setVinModalOpen(false);
