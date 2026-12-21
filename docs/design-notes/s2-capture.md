@@ -264,7 +264,7 @@ to about 1 second. So step 2 adds both. Playback itself works without it.
   recorded with the upload itself (step 1): the time and the wording shown,
   as metadata on the stored file. The chat has no session to record it on
   (section 5.1). The storage client takes a `metadata` option on upload;
-  confirmed working in step 1.
+  to be confirmed in step 1.
 - **Retention (confirmed Dec 16):** delete the video when the referral
   package expires (the package's `expires_at`, 30 days by default, not the
   shop's one-business-day response window) or after 90 days, **whichever
@@ -455,11 +455,10 @@ PRs stay small enough to review in one sitting.
 
 **Open for Gerrod**
 
-11. Storage rules on the dev project: **partly answered, Dec 17.** Its
-    buckets are built with the same settings as production; Gerrod shares
-    the exact configuration once the project exists, and it is checked
-    against this note then. (The new video bucket brings its own rules, so
-    it does not depend on them.)
+11. Storage rules on the dev project: **answered, Dec 20.** The dev project
+    is built with the same tables, policies and buckets as production. The
+    new video bucket follows the shape of the existing `chat-` upload rule
+    on damage-photos (confirmed by Gerrod, Dec 21).
 12. If Aiden's one-minute check is rejected: does the iPhone "has sound" fix
     (problem 6) go in step 1, or as its own small fix before his acceptance
     run?
