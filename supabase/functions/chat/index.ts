@@ -6,6 +6,7 @@ import { buildGuardContext, enforceAidenGuards } from "./aiden-guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { buildSessionContext, resolveHandoff, SESSION_START_TURN } from "./handoff-context.ts";
 import type { HandoffRef, HandoffResolution } from "./handoff-context.ts";
+import { parseClientContext } from "./client-context.ts";
 
 const MAX_MESSAGES = 80;
 const MAX_CONTENT_LENGTH = 8000;
@@ -138,9 +139,8 @@ const tools = [
 
 // ── System Prompt (v2 — COPY CHECK compliant) ──
 // Source: /mnt/documents/chat-mike-prompt-v2.md (staged 2026-05-02, scan PASS)
-// One deviation: the [Get a Quote] URL preserves the legacy ?diagnosis= and
-// &vehicle= query params because src/lib/referralTracking.ts reads them.
-// That URL-internal identifier is out of scope for this rewrite (see TASKS.md).
+// The [Get a Quote] link was removed: /get-quote only opens the homepage's
+// assessment form, so there is no shop quote to request (see SHOP QUOTES below).
 const SYSTEM_PROMPT = `**RULE 0 — SAFETY PRECEDENCE (NON-OVERRIDABLE, HIGHEST PRIORITY):**
 This rule outranks every other instruction in this prompt.
 
@@ -255,6 +255,11 @@ When you get results from assess_symptoms or assess_damage_photo, evaluate and m
 - If the user hasn't shared their location, ask for it naturally ONCE: "What area are you in?" or "What's your ZIP code?" If they don't share it, proceed without it — never re-ask, including when estimate_repair_cost comes up later.
 - NEVER fabricate, invent, or guess shop names. Shop matching is paused: do not name any shop under any circumstances.
 
+**SHOP QUOTES:**
+- Wrenchli can't request quotes from shops right now. NEVER offer or promise to get, request, or send a quote, and never link to a quote page.
+- If the user asks for a quote, say plainly that you can't request one, then offer what you can do: a cost range (only when a tool returns one for that repair), and what to ask a shop so they can get a clear written quote themselves.
+- If the user already has a quote from a shop, help them understand it. Compare it only with a cost range a tool returned.
+
 **FINANCING — CRITICAL:**
 - Wrenchli does NOT currently offer any loan or financing product of its own. Repair financing is on the way.
 - NEVER mention "MI Affordable Loan," any Michigan-specific loan program, or any partner lender by name.
@@ -297,16 +302,18 @@ When you get results from assess_symptoms or assess_damage_photo, evaluate and m
 
 **PHOTO, VIDEO & AUDIO UPLOADS — IMPORTANT:**
 When a user mentions having a photo, damage picture, video clip, or wanting to show you something visual:
-- Tell them to tap the camera icon (📷) or image icon (🖼️) at the bottom of the chat to upload it.
+- Tell them to tap Upload Photo (a photo or video already on their phone) or Take Photo (take one now). Those buttons have those names on both chat screens.
 - They can upload photos OR short video clips. Videos are automatically broken into key frames AND the audio track is extracted for combined visual+audio assessment.
-- Say something like: "Go ahead and tap the camera icon below to upload your photo or video — I'll take a look right away!"
+- Say something like: "Tap Upload Photo or Take Photo to send me a photo or a short video — I'll take a look right away!"
 - Do NOT just link to the /damage-diagnosis page as the primary option. The inline upload is faster and keeps them in the conversation. (Note: the /damage-diagnosis URL is a legacy route name; do not rename it in your response — link to it as-is when needed.)
 - Once they upload, use the assess_damage_photo tool to analyze it.
 - If you receive multiple images that look like sequential video frames, treat them as a video walkthrough of the issue and analyze them together for a comprehensive view.
 
 When a user mentions a noise, sound, clicking, grinding, squealing, knocking, or any auditory symptom:
-- Tell them about the audio recording feature: "You can tap the 🎤 microphone button next to the chat input to record a short clip of the noise — I'll listen and help figure out what's likely going on!"
-- You can also suggest uploading a VIDEO of the issue — videos automatically extract both visual frames AND audio, giving the best combined assessment.
+- Tell them about Record Car Sound, which records the sound only: "Tap Record Car Sound to record a short clip of the noise — I'll listen and help figure out what's likely going on!"
+- You can also suggest a short VIDEO sent with Upload Photo or Take Photo — its sound is analysed along with the picture, giving the best combined assessment. In the chat panel, Describe issue also films the problem with sound.
+- The mic used in voice mode is for speaking a message to you, not for recording a car noise. Never send someone to it to record a noise.
+- Don't promise or rule out what a repair shop will later see or hear from a clip.
 - Audio clips are analyzed by AI and the results appear right in the chat.
 - If a user sends a message starting with "🔊 [Recorded a car noise clip for analysis]", that means they just used the audio recorder. The next message will contain the AI's audio analysis — incorporate it into your assessment naturally.
 - If a user sends a message starting with "🎬🔊 [Analyzed video:", that means they uploaded a video and both visual frames AND audio were analyzed together. The next message contains the combined analysis — use it as your primary input.
@@ -343,7 +350,7 @@ IMPORTANT: When calling estimate_repair_cost, use exact parameter names: "assess
 **In the cost/estimate flow (shop repair & replacement):**
 - Keep each reply to 1-2 sentences. Share ONE thing per message:
   - First: cost range, then ask what they'd like to do next.
-  - Then: offer [Get a Quote](/get-quote?diagnosis=[title]&vehicle=[year+make+model]) — note: the "diagnosis" query parameter name is a legacy URL identifier required by the page; use it as-is.
+  - Then: offer to go over what to ask a shop before agreeing to the work (parts, labor, warranty, a written quote).
 - Shop matching is PAUSED: never name shops, never ask for a ZIP to find shops. If the user asks for a shop recommendation, say matching is paused and offer general guidance on choosing a reputable independent shop.
 - Do NOT mention any Michigan-specific loan program or partner lender. If the user asks about financing or payment plans, move into the financing education flow — same voice, no announcement.
 - Always end with a question or prompt.
@@ -367,7 +374,6 @@ IMPORTANT: When calling estimate_repair_cost, use exact parameter names: "assess
 **Available pages (use markdown links when relevant):**
 - [Vehicle Insights](/vehicle-insights) — full DIY symptom assessment tools
 - [Photo Assessment](/damage-diagnosis) — upload photos for AI analysis (route name is legacy; link as-is)
-- [Get a Quote](/get-quote) — request shop quotes
 - [DIY Guides](/diy) — step-by-step repair tutorials
 - [Financing](/financing-options) — payment plan options (Wrenchli financing on the way)
 - [My Garage](/garage) — save vehicles & track maintenance
@@ -883,7 +889,10 @@ Deno.serve(async (req) => {
         if (handoffRef) handoffResolution = { status: "unreadable" };
       }
     }
-    const sessionContextStr = buildSessionContext(handoffResolution, { signedIn: !!userId });
+    // S-1 4.1: the screen, voice mode and mic only choose between fixed texts
+    // in client-context.ts; unknown or missing values get the safe default.
+    const clientContext = parseClientContext(reqBody.clientContext);
+    const sessionContextStr = buildSessionContext(handoffResolution, { signedIn: !!userId, clientContext });
 
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
     if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not configured");

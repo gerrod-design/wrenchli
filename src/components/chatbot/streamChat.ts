@@ -17,6 +17,15 @@ export interface StreamErrorInfo {
 /** A connection-level failure: dropped stream, stall, or timeout. Safe to retry. */
 class TransportError extends Error {}
 
+/** S-1 (design note 4.1): sent with each chat request. */
+export interface ChatClientContext {
+  surface: "chat_panel" | "inline_widget";
+  /** True when this screen will read the reply aloud. */
+  voiceMode: boolean;
+  /** True when this browser has speech-to-text (it can still fail, e.g. a denied mic). */
+  micAvailable: boolean;
+}
+
 /** Read one chunk, failing as a TransportError if nothing arrives in time. */
 function readWithTimeout(
   reader: ReadableStreamDefaultReader<Uint8Array>,
@@ -50,6 +59,7 @@ export async function streamChat({
   handoff,
   authToken,
   sessionStart,
+  clientContext,
 }: {
   messages: Msg[];
   onDelta: (t: string) => void;
@@ -64,6 +74,12 @@ export async function streamChat({
   authToken?: string;
   /** True for the server-generated opening turn of a handoff session. */
   sessionStart?: boolean;
+  /**
+   * S-1: which screen sent this, whether its reply will be spoken, and whether
+   * this browser can take spoken messages. The server only uses these to pick
+   * between fixed texts.
+   */
+  clientContext?: ChatClientContext;
 }) {
   // Keep only the most recent messages to stay within API limits
   const trimmedMessages = messages.length > MAX_MESSAGES_TO_SEND
@@ -107,6 +123,7 @@ export async function streamChat({
           ...(handoff ? { handoff } : {}),
           ...(authToken ? { authToken } : {}),
           ...(sessionStart ? { sessionStart: true } : {}),
+          ...(clientContext ? { clientContext } : {}),
         }),
         signal: fetchController.signal,
       });

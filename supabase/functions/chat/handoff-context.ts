@@ -1,5 +1,8 @@
 // supabase/functions/chat/handoff-context.ts
 
+import { buildCapabilityLines, buildVoiceStateLines, parseClientContext } from "./client-context.ts";
+import type { ClientContext } from "./client-context.ts";
+
 export const HANDOFF_TTL_DAYS = 7;
 
 export const PRODUCT_CAPABILITIES = {
@@ -203,19 +206,21 @@ function buildSnapshotBlock(snapshot: Record<string, unknown>): string {
 
 export function buildSessionContext(
   resolution: HandoffResolution | null,
-  opts: { signedIn: boolean },
+  opts: { signedIn: boolean; clientContext?: ClientContext },
 ): string {
   const cap = PRODUCT_CAPABILITIES;
+  const client = opts.clientContext ?? parseClientContext(undefined);
   const parts: string[] = [];
 
   parts.push(
     [
       "**PRODUCT CAPABILITIES — ANSWER FROM THIS BLOCK ONLY:**",
-      "The facts below come from this product's live configuration. Whenever the user asks about accounts, signing in, saving, history, or what you remember, answer ONLY from these facts — never from general knowledge of how apps usually work. If a question falls outside these facts, say you don't have that answer instead of guessing.",
+      "The facts below come from this product's live configuration. Whenever the user asks about accounts, signing in, saving, history, what you remember, voice, the buttons on this screen, or what you can do, answer ONLY from these facts — never from general knowledge of how apps usually work. If a question falls outside these facts, say you don't have that answer instead of guessing.",
       `- accounts: ${cap.accounts ? "YES" : "NO"} — people can create a free Wrenchli account and sign in. If they ask how, tell them the Garage page walks them through it: [My Garage](/garage). Never send someone to a contact form for account help.`,
       `- chat_saving: ${cap.chat_saving ? "YES" : "NO"} — chat conversations are not saved to an account yet. Never say "I'll save this," "it's in your history," or "you can pick up where we left off." When saving comes up, state what IS true and what is NOT in the same answer, and give one practical step (for example: copy anything you want to keep before you leave this page).`,
       `- garage: ${cap.garage ? "YES" : "NO"} — the Garage exists. Signed-in users can save vehicles there and track maintenance.`,
       `- signed_out_assessment_handoff: a finished assessment can start a new chat on the same device for up to ${cap.signed_out_handoff_lifetime_days} days. That is about the assessment only — it is not saved chat history.`,
+      ...buildCapabilityLines(client),
     ].join("\n"),
   );
 
@@ -224,6 +229,7 @@ export function buildSessionContext(
       "**SESSION STATE:**",
       `- signed_in: ${opts.signedIn ? "YES" : "NO"}`,
       "- If the user asks whether THIS chat is being saved: the answer is NO for everyone right now (chat_saving is NO). Say it plainly, signed in or not.",
+      ...buildVoiceStateLines(client),
     ].join("\n"),
   );
 
