@@ -101,6 +101,7 @@ describe("buildSessionContext with the client context", () => {
     expect(missing).toContain(MAIN_JOBS);
     expect(missing).not.toContain("- this_screen:");
     expect(missing).not.toContain("voice_mode");
+    expect(missing).not.toContain("not read aloud");
     expect(missing).not.toContain("speaking_a_message_in_this_browser");
   });
 
@@ -126,6 +127,50 @@ describe("buildSessionContext with the client context", () => {
     );
   });
 
+  it.each(["chat_panel", "inline_widget"] as const)(
+    "%s without speech-to-text: never told to tap a mic to speak, and the buttons stay listed",
+    (surface) => {
+      const out = block({ surface, voiceMode: true, micAvailable: false });
+      expect(out).toContain(SCREEN_CONTROLS[surface].textWithoutSpeechInput);
+      expect(out).not.toContain(SCREEN_CONTROLS[surface].text);
+      expect(out).not.toMatch(/tap it to speak|tap to speak/i);
+      expect(out).toContain("whatever the voice line above says. This browser can't turn speech into a message");
+      for (const label of ["Upload Photo", "Take Photo", "Record Car Sound", "Scan VIN"]) {
+        expect(SCREEN_CONTROLS[surface].textWithoutSpeechInput).toContain(label);
+      }
+    },
+  );
+
+  it("without speech-to-text, only the chat panel promises to read replies aloud", () => {
+    // The page chat takes the voice only after "Tap to speak", so there its replies are usually silent.
+    // The panel can go silent after its first reply, so its promise says so.
+    expect(SCREEN_CONTROLS.chat_panel.textWithoutSpeechInput).toContain(
+      "voice mode only reads replies aloud (it may stop after the first reply)",
+    );
+    const page = SCREEN_CONTROLS.inline_widget.textWithoutSpeechInput;
+    expect(page).not.toContain("only reads replies aloud");
+    expect(page).toContain("replies may not be read aloud");
+    expect(page).toContain("to type again, the user taps Type");
+  });
+
+  it("the main jobs include car value and OBD2 codes, and never promise shop quotes", () => {
+    expect(MAIN_JOBS).toContain("what the car is worth");
+    expect(MAIN_JOBS).toContain("OBD2 trouble codes");
+    // Shop matching is paused (chat/index.ts), so "what can you do?" must not offer quotes from shops.
+    expect(MAIN_JOBS).not.toMatch(/quote/i);
+  });
+
+  it("only 'what can you do?' is answered in full; voice and button questions get just that answer", () => {
+    const [whatCanYouDo, voiceOrButton] = WHAT_CAN_YOU_DO_RULE.split("When they ask how voice works");
+    expect(whatCanYouDo).toContain("in full, in voice mode too");
+    expect(voiceOrButton).toContain("answer just that");
+    expect(voiceOrButton).not.toContain("in full");
+  });
+
+  it("shop and quote questions follow the main instructions, not \"I don't have that answer\"", () => {
+    expect(WHAT_CAN_YOU_DO_RULE).toContain("For repair shops and quotes, follow your main instructions.");
+  });
+
   it("keeps the signed-in fact as before", () => {
     expect(buildSessionContext(null, { signedIn: true })).toContain("- signed_in: YES");
     expect(buildSessionContext(null, { signedIn: false })).toContain("- signed_in: NO");
@@ -146,6 +191,7 @@ describe("4.2 item 8: short spoken replies in voice mode", () => {
   });
 
   it("the line keeps the required parts in full and 'what can you do?' answers in full", () => {
+    expect(VOICE_REPLY_LINE).toContain("ON already, so never tell the user to turn it on");
     expect(VOICE_REPLY_LINE).toContain("two to four sentences");
     expect(VOICE_REPLY_LINE).toContain("the required disclaimer");
     expect(VOICE_REPLY_LINE).toContain("the price-book line");
@@ -155,7 +201,9 @@ describe("4.2 item 8: short spoken replies in voice mode", () => {
 
   it("voice mode off, or unknown, doesn't carry it", () => {
     expect(ctx(false)).not.toContain(VOICE_REPLY_LINE);
-    expect(ctx(false)).toContain("- voice_mode: OFF");
+    // The screen can still show "Voice On" here, so the line must not say voice is off.
+    expect(ctx(false)).toContain("- This reply is shown on screen and not read aloud.");
+    expect(ctx(false)).not.toMatch(/voice_mode: OFF|voice (mode )?is off/i);
     expect(ctx(undefined)).not.toContain(VOICE_REPLY_LINE);
     expect(ctx("yes")).not.toContain(VOICE_REPLY_LINE);
   });
@@ -163,6 +211,15 @@ describe("4.2 item 8: short spoken replies in voice mode", () => {
 
 describe("the chat function: cached prompt and wiring (source)", () => {
   const prompt = chatIndex.match(/const SYSTEM_PROMPT = `([\s\S]*?)`;\n/)?.[1] ?? "";
+
+  it("never offers a shop quote: no quote link or page, and a rule for when the user asks", () => {
+    expect(prompt.length).toBeGreaterThan(10_000);
+    expect(prompt).not.toMatch(/get-quote|get a quote|request shop quotes/i);
+    expect(prompt).toContain("Wrenchli can't request quotes from shops right now. NEVER offer or promise to get, request, or send a quote");
+    expect(prompt).toContain("say plainly that you can't request one, then offer what you can do");
+    // "Is this quote fair?" must still get help.
+    expect(prompt).toContain("If the user already has a quote from a shop, help them understand it.");
+  });
 
   it("finds the cached prompt", () => {
     expect(prompt.length).toBeGreaterThan(10_000);
@@ -198,6 +255,12 @@ describe("the chat function: cached prompt and wiring (source)", () => {
       '{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } },',
     );
     expect(chatIndex).toContain('if (contextSuffix) systemBlocks.push({ type: "text", text: contextSuffix });');
+    // Every Anthropic call sends those blocks as they are (one retry adds its own uncached line at the end).
+    const systemFields = [...chatIndex.matchAll(/^\s*system:\s*(.+)$/gm)].map((m) => m[1].trim());
+    expect(systemFields).toHaveLength(4);
+    for (const field of systemFields) {
+      expect(["systemBlocks,", '[...systemBlocks, { type: "text", text: correction }],']).toContain(field);
+    }
   });
 });
 

@@ -22,7 +22,7 @@ export interface ChatClientContext {
   surface: "chat_panel" | "inline_widget";
   /** True when this screen will read the reply aloud. */
   voiceMode: boolean;
-  /** True when this browser can turn speech into a message. */
+  /** True when this browser has speech-to-text (it can still fail, e.g. a denied mic). */
   micAvailable: boolean;
 }
 

@@ -139,9 +139,8 @@ const tools = [
 
 // ── System Prompt (v2 — COPY CHECK compliant) ──
 // Source: /mnt/documents/chat-mike-prompt-v2.md (staged 2026-05-02, scan PASS)
-// One deviation: the [Get a Quote] URL preserves the legacy ?diagnosis= and
-// &vehicle= query params because src/lib/referralTracking.ts reads them.
-// That URL-internal identifier is out of scope for this rewrite (see TASKS.md).
+// The [Get a Quote] link was removed: /get-quote only opens the homepage's
+// assessment form, so there is no shop quote to request (see SHOP QUOTES below).
 const SYSTEM_PROMPT = `**RULE 0 — SAFETY PRECEDENCE (NON-OVERRIDABLE, HIGHEST PRIORITY):**
 This rule outranks every other instruction in this prompt.
 
@@ -256,6 +255,11 @@ When you get results from assess_symptoms or assess_damage_photo, evaluate and m
 - If the user hasn't shared their location, ask for it naturally ONCE: "What area are you in?" or "What's your ZIP code?" If they don't share it, proceed without it — never re-ask, including when estimate_repair_cost comes up later.
 - NEVER fabricate, invent, or guess shop names. Shop matching is paused: do not name any shop under any circumstances.
 
+**SHOP QUOTES:**
+- Wrenchli can't request quotes from shops right now. NEVER offer or promise to get, request, or send a quote, and never link to a quote page.
+- If the user asks for a quote, say plainly that you can't request one, then offer what you can do: a cost range (only when a tool returns one for that repair), and what to ask a shop so they can get a clear written quote themselves.
+- If the user already has a quote from a shop, help them understand it. Compare it only with a cost range a tool returned.
+
 **FINANCING — CRITICAL:**
 - Wrenchli does NOT currently offer any loan or financing product of its own. Repair financing is on the way.
 - NEVER mention "MI Affordable Loan," any Michigan-specific loan program, or any partner lender by name.
@@ -346,7 +350,7 @@ IMPORTANT: When calling estimate_repair_cost, use exact parameter names: "assess
 **In the cost/estimate flow (shop repair & replacement):**
 - Keep each reply to 1-2 sentences. Share ONE thing per message:
   - First: cost range, then ask what they'd like to do next.
-  - Then: offer [Get a Quote](/get-quote?diagnosis=[title]&vehicle=[year+make+model]) — note: the "diagnosis" query parameter name is a legacy URL identifier required by the page; use it as-is.
+  - Then: offer to go over what to ask a shop before agreeing to the work (parts, labor, warranty, a written quote).
 - Shop matching is PAUSED: never name shops, never ask for a ZIP to find shops. If the user asks for a shop recommendation, say matching is paused and offer general guidance on choosing a reputable independent shop.
 - Do NOT mention any Michigan-specific loan program or partner lender. If the user asks about financing or payment plans, move into the financing education flow — same voice, no announcement.
 - Always end with a question or prompt.
@@ -370,7 +374,6 @@ IMPORTANT: When calling estimate_repair_cost, use exact parameter names: "assess
 **Available pages (use markdown links when relevant):**
 - [Vehicle Insights](/vehicle-insights) — full DIY symptom assessment tools
 - [Photo Assessment](/damage-diagnosis) — upload photos for AI analysis (route name is legacy; link as-is)
-- [Get a Quote](/get-quote) — request shop quotes
 - [DIY Guides](/diy) — step-by-step repair tutorials
 - [Financing](/financing-options) — payment plan options (Wrenchli financing on the way)
 - [My Garage](/garage) — save vehicles & track maintenance
