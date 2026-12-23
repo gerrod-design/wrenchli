@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Msg } from "./chatbot/types";
+import { growTextBox } from "./chatbot/growTextBox";
 import { streamChat } from "./chatbot/streamChat";
 import type { ChatClientContext } from "./chatbot/streamChat";
 import MechanicAvatar, { type AgentType } from "./MechanicAvatar";
@@ -121,11 +122,7 @@ export default function InlineChatWidget() {
   // content up to 120px, then scroll internally.
   useEffect(() => {
     for (const ref of [mainTextareaRef, editTextareaRef]) {
-      const el = ref.current;
-      if (el) {
-        el.style.height = "auto";
-        el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
-      }
+      if (ref.current) growTextBox(ref.current);
     }
   }, [input]);
 
@@ -232,15 +229,20 @@ export default function InlineChatWidget() {
   // signed-in fact is right on this screen too.
   const getAuthToken = useCallback(async (): Promise<string | undefined> => {
     try {
-      const { data } = await supabase.auth.getSession();
-      return data.session?.access_token ?? undefined;
+      // An expired login with a bad network can hold this for half a minute; after 3 s the message goes without it.
+      const result = await Promise.race([
+        supabase.auth.getSession(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+      ]);
+      return result?.data.session?.access_token ?? undefined;
     } catch {
       return undefined;
     }
   }, []);
 
   // S-1 4.1: tells the chat function this is the inline widget, whether the
-  // reply will be spoken here (the same check onDone uses) and whether the mic works.
+  // reply will be spoken here (the same check onDone uses) and whether this
+  // browser has speech-to-text.
   const getClientContext = useCallback((): ChatClientContext => ({
     surface: "inline_widget",
     voiceMode: voiceEnabledStateRef.current && voiceOwnerRef.current === VOICE_OWNER,
@@ -605,26 +607,26 @@ export default function InlineChatWidget() {
             </div>
           )}
 
-          {/* Tools row */}
-          <div className="border-t border-border px-3 py-1.5 flex flex-wrap items-end justify-evenly gap-y-1.5">
+          {/* Tools row: same columns as the chat panel's. */}
+          <div className="border-t border-border px-2 py-2 flex flex-wrap items-start justify-evenly gap-x-1.5 gap-y-1.5">
             
             <button type="button" onClick={() => fileInputRef.current?.click()} disabled={loading || uploading || pendingPhotos.length >= 5}
-              className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Upload photo">
+              className="flex flex-1 flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Upload photo">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"><ImagePlus className="h-4 w-4" /></span>
-              <span className="text-[11px] leading-none font-medium whitespace-nowrap">Upload Photo</span>
+              <span className="text-[11px] leading-tight font-medium text-center">Upload Photo</span>
             </button>
             <button type="button" onClick={() => cameraInputRef.current?.click()} disabled={loading || uploading || pendingPhotos.length >= 5}
-              className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Take photo">
+              className="flex flex-1 flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Take photo">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"><Camera className="h-4 w-4" /></span>
-              <span className="text-[11px] leading-none font-medium whitespace-nowrap">Take Photo</span>
+              <span className="text-[11px] leading-tight font-medium text-center">Take Photo</span>
             </button>
             <button type="button" onClick={() => setVinModalOpen(true)} disabled={loading}
-              className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Scan VIN">
+              className="flex flex-1 flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Scan VIN">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"><ScanLine className="h-4 w-4" /></span>
-              <span className="text-[11px] leading-none font-medium whitespace-nowrap">Scan VIN</span>
+              <span className="text-[11px] leading-tight font-medium text-center">Scan VIN</span>
             </button>
-            <div className="flex flex-col items-center gap-1 text-muted-foreground">
-              <span className="flex h-9 w-9 items-center justify-center">
+            <div className="flex flex-[1.8] sm:flex-1 flex-col items-center gap-1 text-muted-foreground">
+              <span className="flex min-h-9 items-center justify-center">
                 <AudioRecordButton
                   disabled={loading || uploading}
                   onAnalysis={(analysis) => {
@@ -634,8 +636,8 @@ export default function InlineChatWidget() {
                   }}
                 />
               </span>
-              <span className="text-[11px] leading-none font-medium whitespace-nowrap">Record Car Sound</span>
-              <span className="text-[11px] text-muted-foreground italic">Powered by Google AI</span>
+              <span className="text-[11px] leading-tight font-medium text-center">Record Car Sound</span>
+              <span className="text-[11px] leading-tight text-center text-balance text-muted-foreground italic">Powered by Google AI</span>
             </div>
           </div>
 
@@ -671,7 +673,7 @@ export default function InlineChatWidget() {
                 >
                   {isListening ? (
                     <>
-                      <MicOff className="h-4 w-4" />
+                      <MicOff className="h-5 w-5 md:h-4 md:w-4" />
                       <span>Tap to stop</span>
                       <span className="absolute top-1 right-2 flex h-2.5 w-2.5">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive-foreground opacity-60" />
@@ -680,7 +682,7 @@ export default function InlineChatWidget() {
                     </>
                   ) : (
                     <>
-                      <Mic className="h-4 w-4" />
+                      <Mic className="h-5 w-5 md:h-4 md:w-4" />
                       <span>Tap to speak</span>
                     </>
                   )}
@@ -713,12 +715,12 @@ export default function InlineChatWidget() {
                   maxLength={8000}
                   rows={1}
                   style={{ maxHeight: "120px" }}
-                  className="flex-1 rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none focus:ring-1 focus:ring-ring resize-none overflow-y-auto"
+                  className="flex-1 rounded-xl border border-input bg-background px-3 py-2.5 text-base md:text-sm placeholder:text-sm outline-none focus:ring-1 focus:ring-ring resize-none overflow-y-auto"
                   disabled={loading}
                 />
                 <button type="submit" disabled={loading || (!input.trim() && pendingPhotos.length === 0)}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-40" aria-label="Send">
-                  <Send className="h-4 w-4" />
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-40 md:h-10 md:w-10" aria-label="Send">
+                  <Send className="h-5 w-5 md:h-4 md:w-4" />
                 </button>
                 {/* Switch to talk */}
                 {(supportsSTT || supportsTTS) && (
@@ -743,10 +745,10 @@ export default function InlineChatWidget() {
                       toast.success("🎙️ Voice mode on — I'll speak my responses!", { duration: 3000 });
                     }}
                     disabled={loading}
-                    className="flex h-10 items-center gap-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 px-3 text-sm font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors disabled:opacity-40"
+                    className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl md:h-10 md:min-w-0 bg-emerald-500/10 border border-emerald-400/30 px-3 text-sm font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors disabled:opacity-40"
                     aria-label="Switch to voice mode"
                   >
-                    <Mic className="h-4 w-4" />
+                    <Mic className="h-5 w-5 md:h-4 md:w-4" />
                     <span className="hidden sm:inline">Talk</span>
                   </button>
                 )}
@@ -769,12 +771,12 @@ export default function InlineChatWidget() {
                   maxLength={8000}
                   rows={1}
                   style={{ maxHeight: "120px" }}
-                  className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring resize-none overflow-y-auto"
+                  className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-base md:text-sm outline-none focus:ring-1 focus:ring-ring resize-none overflow-y-auto"
                   disabled={loading}
                 />
                 <button type="submit" disabled={loading || !input.trim()}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-40" aria-label="Send">
-                  <Send className="h-4 w-4" />
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-40 md:h-9 md:w-9" aria-label="Send">
+                  <Send className="h-5 w-5 md:h-4 md:w-4" />
                 </button>
               </form>
             )}

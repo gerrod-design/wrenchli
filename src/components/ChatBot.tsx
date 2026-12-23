@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Msg } from "./chatbot/types";
+import { growTextBox } from "./chatbot/growTextBox";
 import { streamChat } from "./chatbot/streamChat";
 import type { ChatClientContext } from "./chatbot/streamChat";
 import {
@@ -218,9 +219,7 @@ export default function ChatBot() {
   // Auto-grow the composer textarea as dictation/typing adds lines (F9).
   useEffect(() => {
     const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    if (el) growTextBox(el);
   }, [input]);
 
   const uploadPhotoWithPath = async (file: File): Promise<{ url: string; path: string } | null> => {
@@ -348,7 +347,8 @@ export default function ChatBot() {
   }, []);
 
   // S-1 4.1: tells the chat function this is the chat panel, whether the
-  // reply will be spoken here (the same check onDone uses) and whether the mic works.
+  // reply will be spoken here (the same check onDone uses) and whether this
+  // browser has speech-to-text.
   const getClientContext = useCallback((): ChatClientContext => {
     const activeOwner = voiceOwnerRef.current;
     return {
@@ -393,7 +393,8 @@ export default function ChatBot() {
         sessionStart: true,
         handoff: toChatHandoffParam(candidate.ref, candidate.expiredHint),
         authToken: await getAuthToken(),
-        clientContext: getClientContext(),
+        // The opening line is never read aloud (onDone below doesn't speak).
+        clientContext: { ...getClientContext(), voiceMode: false },
         onDelta: upsert,
         onDone: () => setLoading(false),
         onError: (msg) => { upsert(msg); setLoading(false); },
@@ -638,9 +639,10 @@ export default function ChatBot() {
             style={{ height: isMobile ? "calc(100dvh - 60px - 64px)" : "min(440px, calc(100vh - 10rem))", WebkitTransform: "translate3d(0,0,0)", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" } as React.CSSProperties}
           >
             {/* Header */}
-            <div className="flex items-center justify-between bg-primary px-4 py-3">
-              <span className="font-semibold text-primary-foreground text-sm">Wrenchli Assistant</span>
-              <div className="flex items-center gap-1.5">
+            <div className="flex items-center justify-between bg-primary py-3 pl-3 pr-4 md:pl-4">
+              <span className="-my-2 font-semibold text-primary-foreground text-sm md:my-0">Wrenchli Assistant</span>
+              {/* On phones each button is 44px, the size Apple asks for a tap; the negative margins keep the header's height. */}
+              <div className="-mr-4 flex items-center md:mr-0 md:gap-1.5">
                 {(supportsSTT || supportsTTS) && (
                   <div className="relative">
                     <button
@@ -671,7 +673,7 @@ export default function ChatBot() {
                           stopSpeaking();
                         }
                       }}
-                      className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium transition-all ${
+                      className={`-my-2.5 flex h-11 min-w-11 items-center justify-center gap-1 rounded-full px-2 py-1 text-xs font-medium transition-all md:my-0 md:h-auto md:min-w-0 ${
                         voiceEnabled
                           ? "bg-primary-foreground/20 text-primary-foreground"
                           : "text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/10"
@@ -679,7 +681,7 @@ export default function ChatBot() {
                       aria-label={voiceEnabled ? "Disable voice mode" : "Enable voice mode"}
                       title={voiceEnabled ? "Voice mode on" : "Voice mode off"}
                     >
-                      {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                      {voiceEnabled ? <Volume2 className="h-5 w-5 md:h-3.5 md:w-3.5" /> : <Mic className="h-5 w-5 md:h-3.5 md:w-3.5" />}
                       <span className="hidden sm:inline">{voiceEnabled ? "Voice On" : "Voice"}</span>
                     </button>
                     {showVoiceTip && (
@@ -696,19 +698,19 @@ export default function ChatBot() {
                 )}
                 <button
                   onClick={() => { startNewChat(); setShowHistory(false); }}
-                  className="text-primary-foreground/60 hover:text-primary-foreground transition-colors"
+                  className="-my-2.5 flex h-11 w-11 items-center justify-center md:my-0 md:h-auto md:w-auto text-primary-foreground/60 hover:text-primary-foreground transition-colors"
                   aria-label="New chat" title="New chat"
                 >
-                  <MessageSquarePlus className="h-4 w-4" />
+                  <MessageSquarePlus className="h-5 w-5 md:h-4 md:w-4" />
                 </button>
                 <button
                   onClick={() => setShowHistory(!showHistory)}
-                  className={`transition-colors ${showHistory ? "text-primary-foreground" : "text-primary-foreground/60 hover:text-primary-foreground"}`}
+                  className={`-my-2.5 flex h-11 w-11 items-center justify-center md:my-0 md:h-auto md:w-auto transition-colors ${showHistory ? "text-primary-foreground" : "text-primary-foreground/60 hover:text-primary-foreground"}`}
                   aria-label="Chat history" title="Chat history"
                 >
-                  <History className="h-4 w-4" />
+                  <History className="h-5 w-5 md:h-4 md:w-4" />
                 </button>
-                <button onClick={() => { setOpen(false); setShowHistory(false); }} className="text-primary-foreground/80 hover:text-primary-foreground" aria-label="Close chat">
+                <button onClick={() => { setOpen(false); setShowHistory(false); }} className="-my-2.5 flex h-11 w-11 items-center justify-center md:my-0 md:h-auto md:w-auto text-primary-foreground/80 hover:text-primary-foreground" aria-label="Close chat">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -849,10 +851,12 @@ export default function ChatBot() {
                           )}
                         </motion.div>
                       )}
-                      <div className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${
+                      {/* The reply's buttons go under it: beside it, they squeeze the text in this narrow panel. */}
+                      <div className={`flex min-w-0 flex-col ${m.role === "user" ? "max-w-[80%] items-end" : "flex-1 items-start"}`}>
+                      <div className={`max-w-full break-words rounded-xl px-3 py-2 text-sm ${
                         m.role === "user"
                           ? "bg-primary text-primary-foreground"
-                          : "bg-secondary text-secondary-foreground prose prose-sm prose-neutral dark:prose-invert max-w-none [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0.5 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1 [&_h2]:text-sm [&_h2]:font-bold [&_h2]:mt-2 [&_h2]:mb-1 [&_a]:text-primary [&_a]:underline [&_a]:font-medium"
+                          : "bg-secondary text-secondary-foreground prose prose-sm prose-neutral dark:prose-invert [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0.5 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1 [&_h2]:text-sm [&_h2]:font-bold [&_h2]:mt-2 [&_h2]:mb-1 [&_a]:text-primary [&_a]:underline [&_a]:font-medium"
                       }`}>
                         {m.role === "user" && m.image_urls && m.image_urls.length > 0 && (
                           <div className="grid grid-cols-2 gap-1 mb-2">
@@ -895,6 +899,7 @@ export default function ChatBot() {
                       {m.role === "assistant" && !loading && m.content.length > 20 && (
                         <MessageActions content={m.content} />
                       )}
+                      </div>
                     </div>
                     </div>
                     );
@@ -982,19 +987,19 @@ export default function ChatBot() {
                   </div>
                 )}
 
-                {/* Tool row with labels */}
-                <div className="border-t border-border px-3 py-1.5 flex flex-wrap items-end justify-evenly gap-y-1.5">
+                {/* Tool row: one column each, icons level. Long labels take two lines, so neighbours never touch; Record is wider for its credit line. */}
+                <div className="border-t border-border px-2 py-2 flex flex-wrap items-start justify-evenly gap-x-1.5 gap-y-1.5">
                   <button type="button" onClick={() => fileInputRef.current?.click()} disabled={loading || uploading || pendingPhotos.length >= 5}
-                    className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Upload photo">
+                    className="flex flex-1 flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Upload photo">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"><ImagePlus className="h-4 w-4" /></span>
-                    <span className="text-[11px] leading-none font-medium whitespace-nowrap">Upload Photo</span>
+                    <span className="text-[11px] leading-tight font-medium text-center">Upload Photo</span>
                   </button>
                   <button type="button" onClick={() => cameraInputRef.current?.click()} disabled={loading || uploading || pendingPhotos.length >= 5}
-                    className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Take photo">
+                    className="flex flex-1 flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Take photo">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"><Camera className="h-4 w-4" /></span>
-                    <span className="text-[11px] leading-none font-medium whitespace-nowrap">Take Photo</span>
+                    <span className="text-[11px] leading-tight font-medium text-center">Take Photo</span>
                   </button>
-                  <span className="flex flex-col items-center gap-1 text-muted-foreground">
+                  <span className="flex flex-[1.8] flex-col items-center gap-1 text-muted-foreground">
                     <AudioRecordButton
                       disabled={loading || uploading}
                       onAnalysis={(analysis) => {
@@ -1004,19 +1009,19 @@ export default function ChatBot() {
                         setMessages((prev) => [...prev, userMsg, assistantMsg], convId);
                       }}
                     />
-                    <span className="text-[11px] leading-none font-medium whitespace-nowrap">Record Car Sound</span>
-                    <span className="text-[11px] text-muted-foreground italic">Powered by Google AI</span>
+                    <span className="text-[11px] leading-tight font-medium text-center">Record Car Sound</span>
+                    <span className="text-[11px] leading-tight text-center text-balance text-muted-foreground italic">Powered by Google AI</span>
                   </span>
                   {/* Blue highlight is deliberate: it marks "Describe issue" as the primary capture path; the other capture actions stay uniform gray. */}
                   <button type="button" onClick={() => setSymptomModalOpen(true)} disabled={loading || uploading}
-                    className="flex flex-col items-center gap-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors disabled:opacity-40" aria-label={FEATURE_NAME}>
+                    className="flex flex-1 flex-col items-center gap-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors disabled:opacity-40" aria-label={FEATURE_NAME}>
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-blue-500/10"><Film className="h-4 w-4" /></span>
-                    <span className="text-[11px] leading-none font-medium whitespace-nowrap">{FEATURE_NAME}</span>
+                    <span className="text-[11px] leading-tight font-medium text-center">{FEATURE_NAME}</span>
                   </button>
                   <button type="button" onClick={() => setVinModalOpen(true)} disabled={loading}
-                    className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Scan VIN">
+                    className="flex flex-1 flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40" aria-label="Scan VIN">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"><ScanLine className="h-4 w-4" /></span>
-                    <span className="text-[11px] leading-none font-medium whitespace-nowrap">Scan VIN</span>
+                    <span className="text-[11px] leading-tight font-medium text-center">Scan VIN</span>
                   </button>
                 </div>
 
@@ -1032,7 +1037,7 @@ export default function ChatBot() {
                       }}
                       placeholder={isListening ? "Listening…" : pendingPhotos.length > 0 ? "Describe the damage (optional)…" : voiceEnabled ? "Tap mic or type…" : "Type a message…"}
                       maxLength={8000}
-                      className="flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring overflow-y-auto" style={{ maxHeight: "120px" }} disabled={loading} />
+                      className="flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-base md:text-sm outline-none focus:ring-1 focus:ring-ring overflow-y-auto" style={{ maxHeight: "120px" }} disabled={loading} />
                     {voiceEnabled && supportsSTT && (
                       <>
                         {isListening && <AudioWaveform />}
@@ -1057,7 +1062,7 @@ export default function ChatBot() {
                             }
                           }}
                           disabled={loading || isSpeaking || (isListening && voiceOwner !== VOICE_OWNER)}
-                          className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors disabled:opacity-40 ${
+                          className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-40 md:h-9 md:w-9 ${
                             isListening
                               ? "bg-destructive text-destructive-foreground ring-2 ring-destructive/50 ring-offset-1 ring-offset-background"
                               : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -1065,7 +1070,7 @@ export default function ChatBot() {
                           aria-label={isListening ? "Stop listening" : "Start listening"}
                           title={isListening ? "Stop listening" : "Speak your message"}
                         >
-                          {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                          {isListening ? <MicOff className="h-5 w-5 md:h-4 md:w-4" /> : <Mic className="h-5 w-5 md:h-4 md:w-4" />}
                           {isListening && (
                             <span className="absolute -top-1 -right-1 flex h-3 w-3">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75" />
@@ -1076,8 +1081,8 @@ export default function ChatBot() {
                       </>
                     )}
                     <button type="submit" disabled={loading || (!input.trim() && pendingPhotos.length === 0)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40" aria-label="Send">
-                      <Send className="h-4 w-4" />
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40 md:h-9 md:w-9" aria-label="Send">
+                      <Send className="h-5 w-5 md:h-4 md:w-4" />
                     </button>
                   </form>
                   {input.length > 7600 && (

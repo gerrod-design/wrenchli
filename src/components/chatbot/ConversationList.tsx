@@ -85,7 +85,7 @@ export function ConversationList({ conversations, activeId, onSelect, onNew, onD
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search conversations…"
-            className="w-full rounded-md border border-input bg-background pl-7 pr-7 py-1.5 text-xs outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
+            className="w-full rounded-md border border-input bg-background pl-7 pr-7 py-1.5 text-base md:text-xs outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground"
           />
           {search && (
             <button
@@ -140,7 +140,7 @@ export function ConversationList({ conversations, activeId, onSelect, onNew, onD
                           onChange={(e) => setEditValue(e.target.value)}
                           onBlur={commitRename}
                           onKeyDown={(e) => { if (e.key === "Escape") setEditingId(null); }}
-                          className="w-full text-xs font-medium bg-background border border-input rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+                          className="w-full text-base md:text-xs font-medium bg-background border border-input rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
                         />
                       </form>
                     ) : (

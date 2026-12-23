@@ -7,7 +7,8 @@ import { MemoryRouter } from "react-router-dom";
  * - streamChat sends `clientContext` when given, and nothing new when not;
  * - the inline widget's request carries the login (like the chat panel's)
  *   and says it is the inline widget, whether its reply will be spoken here,
- *   and whether the mic works; the chat panel's says the same for itself;
+ *   and whether this browser has speech-to-text; the chat panel's says the
+ *   same for itself;
  * - every control label the chat function names is on that screen
  *   (4.1 item 4), checked by rendering both screens.
  * No live service is called: fetch and Supabase auth are fakes.
@@ -49,6 +50,17 @@ function makeVoice(overrides: Record<string, unknown> = {}) {
     silenceCountdown: 0,
     voiceOwner: null,
     waitForSpeechEnd: vi.fn(() => Promise.resolve()),
+    // Not read by today's chats; here for the S-1 voice changes that follow.
+    speechState: "idle",
+    playBlockedReply: vi.fn(),
+    voiceNotice: null,
+    beginTurn: vi.fn(() => 7),
+    reportTurnFailed: vi.fn(),
+    stopVoiceFor: vi.fn(),
+    claimVoice: vi.fn(),
+    openCaptures: [],
+    beginCapture: vi.fn(),
+    endCapture: vi.fn(),
     ...overrides,
   };
 }
@@ -122,6 +134,54 @@ describe("InlineChatWidget: the request carries the login and the client context
     expect("authToken" in bodies[0]).toBe(false);
   });
 
+  it("the login can't be read: the message is still sent, without a login", async () => {
+    getSession.mockRejectedValueOnce(new Error("storage blocked"));
+    const { bodies } = fakeFetch();
+    renderAndSend("My car won't start");
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect("authToken" in bodies[0]).toBe(false);
+    expect(bodies[0].clientContext).toEqual({ surface: "inline_widget", voiceMode: false, micAvailable: true });
+  });
+
+  it("the login check never answers: after 3 s the message is still sent, without a login", async () => {
+    vi.useFakeTimers();
+    try {
+      getSession.mockReturnValueOnce(new Promise(() => {}) as never);
+      const { bodies } = fakeFetch();
+      renderAndSend("My car won't start");
+      await vi.advanceTimersByTimeAsync(2900);
+      expect(bodies).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(bodies).toHaveLength(1);
+      expect("authToken" in bodies[0]).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["owned by the chat panel", "floating-chatbot"],
+    ["with no owner", null],
+  ])("voice on but %s: voiceMode false (this widget speaks only when it owns the voice)", async (_name, voiceOwner) => {
+    const { bodies } = fakeFetch();
+    // Voice mode hides the text box, so type first, then voice turns on; the draft stays, with its own Send.
+    const view = render(
+      <MemoryRouter>
+        <InlineChatWidget />
+      </MemoryRouter>,
+    );
+    fireEvent.change(screen.getByPlaceholderText("Tell me what's going on…"), { target: { value: "Brakes squeal" } });
+    voice = makeVoice({ voiceEnabled: true, voiceOwner });
+    view.rerender(
+      <MemoryRouter>
+        <InlineChatWidget />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0].clientContext).toEqual({ surface: "inline_widget", voiceMode: false, micAvailable: true });
+  });
+
   it("voice on and owned by this screen: voiceMode true; no speech-to-text: micAvailable false", async () => {
     // In voice mode the widget sends what the mic heard, so the test hands it a transcript.
     voice = makeVoice({ voiceEnabled: true, voiceOwner: WIDGET, supportsSTT: false, transcript: "Brakes squeal" });
@@ -178,6 +238,34 @@ describe("ChatBot (chat panel): the request carries the client context", () => {
     openAndSend("Brakes squeal");
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0].clientContext).toEqual({ surface: "chat_panel", voiceMode: true, micAvailable: true });
+  });
+
+  it("voice on with no owner: voiceMode true (the panel speaks unless the other chat owns the voice)", async () => {
+    voice = makeVoice({ voiceEnabled: true, voiceOwner: null });
+    const { bodies } = fakeFetch();
+    openAndSend("Brakes squeal");
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0].clientContext).toEqual({ surface: "chat_panel", voiceMode: true, micAvailable: true });
+  });
+
+  it("an opening line after an assessment is never spoken: voiceMode false, even with voice on", async () => {
+    voice = makeVoice({ voiceEnabled: true, voiceOwner: PANEL });
+    localStorage.setItem(
+      "wrenchli_handoffs_v1",
+      JSON.stringify([
+        { ref: { kind: "owned", id: "h1" }, label: "Test car", createdAt: new Date().toISOString(), expiresAt: null },
+      ]),
+    );
+    const { bodies } = fakeFetch();
+    render(
+      <MemoryRouter>
+        <ChatBot />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText("Ask Aiden from Wrenchli"));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0].sessionStart).toBe(true);
+    expect(bodies[0].clientContext).toEqual({ surface: "chat_panel", voiceMode: false, micAvailable: true });
   });
 
   it("voice on but owned by the inline widget: voiceMode false (the reply won't be spoken here)", async () => {
