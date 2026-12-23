@@ -493,13 +493,53 @@ export const REPAIR_RATES: RepairRateEntry[] = [
 ];
 
 /**
+ * One [low, high] range is usable only when both ends are finite numbers,
+ * the low end is not negative, the high end is above zero, and low is not
+ * above high.
+ */
+function isValidRange(range: unknown): boolean {
+  if (!Array.isArray(range) || range.length !== 2) return false;
+  const [low, high] = range;
+  // Number.isFinite is false for anything that isn't a number (text, null, undefined).
+  return (
+    Number.isFinite(low) &&
+    Number.isFinite(high) &&
+    low >= 0 &&
+    high > 0 &&
+    low <= high
+  );
+}
+
+/**
+ * The range check on an entry: every range the entry's figures are
+ * built from must be valid, so a graded entry whose range is broken
+ * (reversed, negative, missing, not a number, or a zero high end) is
+ * held back instead of served. A wrong number that still makes a valid
+ * range is not caught here. For a channel-spanning entry, the served
+ * parts range runs from the independent low end to the dealer part, so
+ * that pair must be in order too.
+ */
+export function hasValidRanges(entry: RepairRateEntry): boolean {
+  if (!isValidRange(entry.shopParts) || !isValidRange(entry.laborHours)) return false;
+  if (entry.diyParts != null && !isValidRange(entry.diyParts)) return false;
+  if (entry.spanning) {
+    const { independentParts, dealerParts } = entry.spanning;
+    if (!isValidRange(independentParts)) return false;
+    if (!isValidRange([independentParts[0], dealerParts])) return false;
+  }
+  return true;
+}
+
+/**
  * The publication gate (Decision 1, absolute): an entry's figures may
- * be served only when its recorded verdict is SOUND. The served set is
- * read from this field at call time, so a re-grade widens or narrows
- * coverage with no code change.
+ * be served only when its recorded verdict is SOUND and its ranges pass
+ * the range check (hasValidRanges). The served set is read from these
+ * fields at call time, so a re-grade widens or narrows coverage with no
+ * code change. Every figure path (rateFigures, pinDiagnosisCosts,
+ * servableRates) goes through this gate.
  */
 export function isServableRate(entry: RepairRateEntry): boolean {
-  return entry.verdict === "SOUND";
+  return entry.verdict === "SOUND" && hasValidRanges(entry);
 }
 
 /**
