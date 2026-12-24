@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
+import { clearStashedSymptomMedia } from "@/lib/symptomMedia";
 
 interface AuthContextType {
   user: User | null;
@@ -79,7 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, newSession) => {
         if (!mounted) return;
-        
+        // S-2 note 5.1: a saved recording never outlives a sign-out.
+        if (_event === "SIGNED_OUT") clearStashedSymptomMedia();
+
         setSession(newSession);
         setUser(newSession?.user ?? null);
 
@@ -149,6 +152,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error("[AuthContext] signOut error:", err);
     } finally {
+      // S-2 note 5.1: this sign-out skips the client, so clear here too.
+      clearStashedSymptomMedia();
       setUser(null);
       setSession(null);
       setIsAdmin(false);

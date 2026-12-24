@@ -16,6 +16,7 @@ import {
   type VideoValidationResult,
 } from "@/lib/videoValidation";
 import { useVideoRecorder } from "@/hooks/useVideoRecorder";
+import { SYMPTOM_VIDEO_CONSENT } from "@/lib/symptomMedia";
 
 export type VideoCaptureMode = "symptom" | "repair-complete";
 
@@ -31,12 +32,15 @@ type Phase = "ready" | "recording" | "preview" | "error";
 
 const COPY: Record<
   VideoCaptureMode,
-  { title: string; body: string; recordLabel: string }
+  { title: string; body: string; recordLabel: string; consent?: string }
 > = {
   symptom: {
     title: "Record the noise",
     body: "Film what's happening — picture and sound together, for at least 3 seconds. Get close to where the sound comes from.",
     recordLabel: "Record video",
+    // Shown from the start: on iPhone the video is sent as soon as it is
+    // picked, so the line must be visible before recording (S-2 note 6).
+    consent: SYMPTOM_VIDEO_CONSENT,
   },
   "repair-complete": {
     title: "Film the finished repair",
@@ -168,6 +172,9 @@ export default function VideoCapture({
           <div className="text-center">
             <h3 className="text-lg font-semibold">{copy.title}</h3>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{copy.body}</p>
+            {copy.consent && (
+              <p className="mx-auto mt-2 max-w-sm text-xs text-muted-foreground">{copy.consent}</p>
+            )}
           </div>
 
           {phase === "error" && failure ? (
@@ -213,6 +220,9 @@ export default function VideoCapture({
           <div className="text-center">
             <h3 className="text-lg font-semibold">{copy.title}</h3>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{copy.body}</p>
+            {copy.consent && (
+              <p className="mx-auto mt-2 max-w-sm text-xs text-muted-foreground">{copy.consent}</p>
+            )}
           </div>
 
           {phase === "error" && failure ? (

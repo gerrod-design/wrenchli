@@ -31,6 +31,20 @@ describe("VideoCapture (native capture strategy)", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the approved consent line in symptom mode, before recording", () => {
+    render(<VideoCapture mode="symptom" onCaptured={() => {}} />);
+    expect(
+      screen.getByText("This video will be shared only with the repair shop you choose."),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show the consent line in repair-complete mode", () => {
+    render(<VideoCapture mode="repair-complete" onCaptured={() => {}} />);
+    expect(
+      screen.queryByText(/shared only with the repair shop you choose/i),
+    ).not.toBeInTheDocument();
+  });
+
   it("uses a native camera picker input (accept + capture attributes)", () => {
     const { container } = render(<VideoCapture mode="symptom" onCaptured={() => {}} />);
     const input = container.querySelector('input[type="file"]');

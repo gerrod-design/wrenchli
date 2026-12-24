@@ -2,8 +2,11 @@ import { extractVideoFrames } from '@/lib/videoFrameExtractor';
 import { extractVideoAudio } from '@/lib/videoAudioExtractor';
 import { supabase } from '@/integrations/supabase/client';
 import {
+  discardSymptomRecording,
+  startSymptomRecording,
   stashSymptomMedia,
   uploadSymptomAudio,
+  uploadVideoForRecording,
   type SymptomMedia,
 } from '@/lib/symptomMedia';
 import type { SenseBundle, SymptomAnalysisResponse } from '@/types/symptom';
@@ -14,6 +17,10 @@ export interface SymptomUploadResult extends SymptomAnalysisResponse {
    * signed URLs are minted fresh when a shop views the package or dossier.
    */
   media: SymptomMedia;
+  /** S-2: resolves to the video's storage path, or null if the upload failed. */
+  videoUpload?: Promise<string | null>;
+  /** S-2 note 5.1: the saved copy this result belongs to (for Retry and close). */
+  recordingId?: string;
 }
 
 interface UploadSymptomVideoArgs {
@@ -59,6 +66,13 @@ export async function uploadSymptomVideo({
   bundle,
   durationSec,
 }: UploadSymptomVideoArgs): Promise<SymptomUploadResult> {
+  // S-2: the full video, in parallel with frames and analysis (note 5.1).
+  // Not awaited here, so the assessment never waits for the video. It never
+  // rejects: a failure resolves to null. A new recording replaces any
+  // earlier saved copy (note 5.1, problem 7).
+  const recordingId = startSymptomRecording(true);
+  const videoUpload = uploadVideoForRecording(videoFile, recordingId);
+
   try {
     // Step 1: Extract frames
     const frames = await extractVideoFrames(videoFile, 4, undefined, durationSec);
@@ -108,7 +122,7 @@ export async function uploadSymptomVideo({
     const audioPath = audioFile ? await uploadSymptomAudio(audioFile) : null;
 
     const media: SymptomMedia = { framePaths, audioPath };
-    stashSymptomMedia(media);
+    stashSymptomMedia(media, recordingId);
 
     // Step 4: Build FormData
     const formData = new FormData();
@@ -127,8 +141,10 @@ export async function uploadSymptomVideo({
 
     // Step 5: POST to edge function
     const result = await postSymptomAnalysis(formData);
-    return { ...result, media };
+    return { ...result, media, videoUpload, recordingId };
   } catch (error) {
+    // No assessment came from this recording: do not keep its saved copy.
+    discardSymptomRecording(recordingId);
     if (error instanceof Error) {
       throw new Error(`Failed to upload symptom video: ${error.message}`);
     }

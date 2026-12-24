@@ -72,6 +72,9 @@ export function useTextToSpeech(
   const speechEndTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const speechDoneResolversRef = useRef<SpeakDoneResolver[]>([]);
   const currentSpeechPromiseRef = useRef<Promise<void> | null>(null);
+  // Moves on every stop. Speech that was still loading when it moved is
+  // dropped instead of played (S-2 9.11: Describe issue stops speech).
+  const speakGenRef = useRef(0);
 
   const supportsTTS = true; // Azure TTS is always available
 
@@ -114,7 +117,11 @@ export function useTextToSpeech(
   }, []);
 
   const stopAudio = useCallback(() => {
+    speakGenRef.current += 1;
     clearSpeechEndTimeout();
+    if (typeof window !== "undefined" && window.speechSynthesis?.speaking) {
+      window.speechSynthesis.cancel();
+    }
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -209,12 +216,14 @@ export function useTextToSpeech(
       }
 
       window.speechSynthesis.cancel();
+      const gen = speakGenRef.current;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "en-US";
       utterance.rate = 1;
       utterance.pitch = 1;
 
       utterance.onend = () => {
+        if (gen !== speakGenRef.current) return; // stopped: don't restart the mic
         setSpeakingSafe(false);
         resolveSpeechDone();
         queueResumeListening();
@@ -245,6 +254,7 @@ export function useTextToSpeech(
       lastSpokenRef.current = clean;
 
       stopAudio();
+      const gen = speakGenRef.current;
       const speechDonePromise = createSpeechDonePromise();
       setSpeakingSafe(true);
 
@@ -266,6 +276,7 @@ export function useTextToSpeech(
         console.log("[VoiceDebug:TTS] fetch response ok:", response.ok, "status:", response.status, "contentType:", response.headers.get("content-type"));
 
         const audioBlob = await response.blob();
+        if (gen !== speakGenRef.current) return; // stopped while loading: don't play
         console.log("[VoiceDebug:TTS] blob size:", audioBlob.size, "type:", audioBlob.type);
         const audioUrl = URL.createObjectURL(audioBlob);
         activeObjectUrlRef.current = audioUrl;
@@ -317,6 +328,7 @@ export function useTextToSpeech(
 
         await speechDonePromise;
       } catch (err) {
+        if (gen !== speakGenRef.current) return; // stopped meanwhile: no fallback voice
         console.warn("Cloud TTS failed, falling back to browser speech synthesis:", err);
         speakWithBrowserTTS(clean, agent);
         await speechDonePromise;

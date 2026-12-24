@@ -86,7 +86,13 @@ export function useVideoRecorder(): VideoRecorderControls {
     try {
       const mediaStream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment", width: { ideal: 1280 } },
-        audio: true,
+        // S-2 problem 8: the browser's phone-call filters remove the steady
+        // noise a customer is recording. Ask for the sound with them off.
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
       });
       streamRef.current = mediaStream;
       setStream(mediaStream);
