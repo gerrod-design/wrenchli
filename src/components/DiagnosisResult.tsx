@@ -26,6 +26,10 @@ import AuthGateModal from "@/components/AuthGateModal";
 
 const DIAGNOSE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/diagnose`;
 
+/** Shown when the reply has no assessment and no question of its own. */
+const MORE_DETAIL_FALLBACK =
+  "We couldn't complete this assessment. Please add a bit more detail about what you're noticing, or try again.";
+
 function SaveToGaragePrompt({ year, make, model }: { year?: string; make?: string; model?: string }) {
   const { user } = useAuth();
   const { vehicles } = useCloudVehicles();
@@ -76,11 +80,12 @@ function SaveToGaragePrompt({ year, make, model }: { year?: string; make?: strin
   );
 }
 
-export default function DiagnosisResult({ codes, symptom, year, make, model, onSwitchToDtc }: DiagnosisResultProps) {
+export default function DiagnosisResult({ codes, symptom, formChanged, year, make, model, onSwitchToDtc, onAddDetail }: DiagnosisResultProps) {
   const [diagnoses, setDiagnoses] = useState<Diagnosis[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasRun, setHasRun] = useState(false);
   const [error, setError] = useState("");
+  const [followUpQuestion, setFollowUpQuestion] = useState("");
   const [recommendOpen, setRecommendOpen] = useState(false);
   const [shopShareConsent, setShopShareConsent] = useState(false);
 
@@ -111,6 +116,7 @@ export default function DiagnosisResult({ codes, symptom, year, make, model, onS
     setIsLoading(true);
     setDiagnoses([]);
     setError("");
+    setFollowUpQuestion("");
     setHasRun(true);
 
     try {
@@ -147,6 +153,10 @@ export default function DiagnosisResult({ codes, symptom, year, make, model, onS
         return diag;
       });
       setDiagnoses(enriched);
+      // The function answers 200 with needs_more_info and a question when the
+      // model times out or returns nothing usable. Without this the section
+      // rendered empty.
+      if (enriched.length === 0) setFollowUpQuestion(data.clarifying_question || MORE_DETAIL_FALLBACK);
     } catch (e) {
       console.error("Diagnosis error:", e);
       setError("Failed to connect to the assessment service. Please try again.");
@@ -161,6 +171,14 @@ export default function DiagnosisResult({ codes, symptom, year, make, model, onS
 
   const handleChangeVehicle = () => {
     document.getElementById("diagnosis-input")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleAddDetail = () => {
+    onAddDetail?.();
+    handleChangeVehicle();
+    const box = document.querySelector<HTMLTextAreaElement>("#diagnosis-input textarea");
+    box?.focus({ preventScroll: true });
+    box?.setSelectionRange(box.value.length, box.value.length);
   };
 
   // Show instant symptom matches when symptom is provided (before AI run)
@@ -278,6 +296,30 @@ export default function DiagnosisResult({ codes, symptom, year, make, model, onS
             >
               Try Again
             </Button>
+          </div>
+        )}
+
+        {/* No assessment yet: show the question instead of an empty section */}
+        {followUpQuestion && !isLoading && (
+          <div role="status" className="mt-8 rounded-xl border border-blue-200 bg-blue-50 p-6 text-center">
+            <AlertCircle className="mx-auto h-6 w-6 text-blue-600 mb-2" />
+            <h2 className="font-heading text-lg font-bold text-blue-900">We couldn't finish your assessment yet</h2>
+            <p className="mt-2 text-sm leading-relaxed text-blue-900">{followUpQuestion}</p>
+            <p className="mt-2 text-sm text-blue-900">
+              {formChanged
+                ? "To send your new details, tap Get Your Assessment."
+                : "Already told us that? Try again: it may just have taken too long."}
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <Button onClick={handleAddDetail} className="h-11 bg-wrenchli-teal text-white hover:bg-wrenchli-teal/90 font-semibold">
+                Add More Detail
+              </Button>
+              {!formChanged && (
+                <Button onClick={runDiagnosis} variant="outline" className="h-11">
+                  Try Again
+                </Button>
+              )}
+            </div>
           </div>
         )}
 

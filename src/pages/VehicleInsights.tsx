@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import SEO from "@/components/SEO";
 import heroVehicleInsights from "@/assets/hero-vehicle-insights.jpg";
@@ -255,9 +256,17 @@ export default function VehicleInsights() {
         key={diagnosisKey}
         codes={diagCodes}
         symptom={diagSymptom}
+        formChanged={activeTab === "dtc" ? dtcInput.trim() !== (diagCodes ?? "").trim() : symptom.trim() !== (diagSymptom ?? "").trim()}
         year={selectedYear}
         make={selectedMake}
         model={selectedModel}
+        onAddDetail={() => {
+          // The text box is only on the symptoms tab. Show it now, so it can take the focus, with the code kept in the text.
+          flushSync(() => {
+            setActiveTab("symptom");
+            if (diagCodes) setSymptom((s) => (s.includes(diagCodes) ? s : `Code ${diagCodes}: ${s}`));
+          });
+        }}
         onSwitchToDtc={() => {
           setActiveTab("dtc");
           document.getElementById("diagnosis-input")?.scrollIntoView({ behavior: "smooth" });
