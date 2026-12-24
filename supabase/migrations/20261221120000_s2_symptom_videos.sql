@@ -31,8 +31,9 @@ create policy "Customers can upload a symptom video"
     and name like 'chat-%'
   );
 
--- Path of the stored video. Existing rows stay NULL. This merges before any
--- app code sends video_path, because the app deploys separately.
+-- Path of the stored video. Existing rows stay NULL. Applied by the deploy
+-- workflow on merge. The app only sends video_path when there is one, so a
+-- short gap between the two deploys is safe.
 alter table public.diagnostic_sessions
   add column if not exists video_path text;
 
