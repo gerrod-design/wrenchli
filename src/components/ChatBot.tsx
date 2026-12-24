@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useVoiceOffWhileOpen } from "@/hooks/useVoiceOffWhileOpen";
 import type { Msg } from "./chatbot/types";
 import { streamChat } from "./chatbot/streamChat";
 import {
@@ -98,6 +99,10 @@ export default function ChatBot() {
     voiceEnabled, toggleVoice, isListening, isSpeaking, transcript, setTranscript,
     startListening, stopListening, speak, stopSpeaking, unlockAudioPlayback, supportsSTT, supportsTTS, silenceCountdown, voiceOwner, waitForSpeechEnd,
   } = useSharedVoiceChat();
+  // 9.11 (B): speech and mic stay off while Describe issue is open.
+  const symptomOpenRef = useVoiceOffWhileOpen(symptomModalOpen, {
+    isListening, isSpeaking, stopListening, stopSpeaking,
+  });
 
   const speakRef = useRef(speak);
   const waitForSpeechEndRef = useRef(waitForSpeechEnd);
@@ -504,7 +509,8 @@ export default function ChatBot() {
           setLoading(false);
           const activeOwner = voiceOwnerRef.current;
           const canSpeak =
-            voiceEnabledStateRef.current && (!activeOwner || activeOwner === VOICE_OWNER);
+            voiceEnabledStateRef.current && (!activeOwner || activeOwner === VOICE_OWNER) &&
+            !symptomOpenRef.current;
           console.log("[VoiceDebug:ChatBot] onDone → voiceEnabled:", voiceEnabledStateRef.current, "owner:", activeOwner, "VOICE_OWNER:", VOICE_OWNER, "canSpeak:", canSpeak, "textLen:", assistantSoFar.trim().length);
           if (canSpeak && assistantSoFar.trim()) {
             void speakRef.current(assistantSoFar, detectAgent(assistantSoFar));
@@ -994,7 +1000,12 @@ export default function ChatBot() {
                     <span className="text-[11px] text-muted-foreground italic">Powered by Google AI</span>
                   </span>
                   {/* Blue highlight is deliberate: it marks "Describe issue" as the primary capture path; the other capture actions stay uniform gray. */}
-                  <button type="button" onClick={() => setSymptomModalOpen(true)} disabled={loading || uploading}
+                  <button type="button" onClick={() => {
+                      // 9.11 (B): one input mode at a time.
+                      stopSpeaking();
+                      stopListening();
+                      setSymptomModalOpen(true);
+                    }} disabled={loading || uploading}
                     className="flex flex-col items-center gap-1 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors disabled:opacity-40" aria-label={FEATURE_NAME}>
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-blue-500/10"><Film className="h-4 w-4" /></span>
                     <span className="text-[11px] leading-none font-medium whitespace-nowrap">{FEATURE_NAME}</span>

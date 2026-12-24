@@ -66,6 +66,11 @@ interface ReferralData {
   photo_urls: string[] | null;
   audio_clip_url: string | null;
   video_frame_urls: string[] | null;
+  /**
+   * S-2 (note 5.3): signed link to the full video, from
+   * referral-media-sign. Never the storage path; absent on older packages.
+   */
+  video_url?: string | null;
   chat_summary: string | null;
   customer_notes: string | null;
   view_count: number;
@@ -366,6 +371,8 @@ export default function ReferralPackage() {
           referral.audio_clip_url = (signed.audio_url ?? null) as
             | string
             | null;
+          referral.video_url =
+            typeof signed.video_url === "string" ? signed.video_url : null;
           resolved = true;
         }
       } catch {
@@ -792,7 +799,7 @@ export default function ReferralPackage() {
       }
 
       // Media section
-      const hasMedia = (data.photo_urls?.length || 0) > 0 || data.audio_clip_url || (data.video_frame_urls?.length || 0) > 0;
+      const hasMedia = (data.photo_urls?.length || 0) > 0 || data.audio_clip_url || (data.video_frame_urls?.length || 0) > 0 || data.video_url;
       if (hasMedia) {
         if (y > 240) { doc.addPage(); y = margin; }
         doc.setFontSize(14);
@@ -803,7 +810,10 @@ export default function ReferralPackage() {
         doc.setFont("helvetica", "normal");
         if (data.photo_urls?.length) { doc.text(`📸 ${data.photo_urls.length} damage photo(s) — view online`, margin, y); y += 6; }
         if (data.audio_clip_url) { doc.text("🎤 Audio recording of car noise — play online", margin, y); y += 6; }
-        if (data.video_frame_urls?.length) { doc.text(`🎬 ${data.video_frame_urls.length} video frame(s) — view online`, margin, y); y += 6; }
+        if (data.video_url) {
+          // S-2 (note 5.3): the video plays on the package page.
+          doc.text("🎬 Video of the problem — watch online", margin, y); y += 6;
+        } else if (data.video_frame_urls?.length) { doc.text(`🎬 ${data.video_frame_urls.length} video frame(s) — view online`, margin, y); y += 6; }
         y += 4;
         doc.setTextColor(0, 128, 128);
         doc.textWithLink("View full interactive package online →", margin, y, {
@@ -1978,7 +1988,7 @@ export default function ReferralPackage() {
         )}
 
         {/* Media Section */}
-        {((data.photo_urls?.length || 0) > 0 || data.audio_clip_url || (data.video_frame_urls?.length || 0) > 0) && (
+        {((data.photo_urls?.length || 0) > 0 || data.audio_clip_url || (data.video_frame_urls?.length || 0) > 0 || data.video_url) && (
           <div className="rounded-xl border border-border bg-card p-6 space-y-4">
             <h2 className="font-heading text-lg font-bold flex items-center gap-2">
               <Image className="h-5 w-5 text-accent" /> Attached Media
@@ -2002,8 +2012,33 @@ export default function ReferralPackage() {
               </div>
             )}
 
+            {/* S-2 (note 5.3): the full video when there is one, with an
+                always-visible link (a file the browser cannot decode may
+                play sound over a black picture with no error). Otherwise
+                today's frames and audio, so older packages keep working. */}
+            {data.video_url && (
+              <div>
+                <p className="text-sm font-medium text-muted-foreground mb-2">🎬 Video of the problem</p>
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  src={data.video_url}
+                  className="w-full rounded-lg border border-border bg-black"
+                />
+                <a
+                  href={data.video_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block text-sm text-accent underline"
+                >
+                  Trouble playing? Open the video
+                </a>
+              </div>
+            )}
+
             {/* Video Frames */}
-            {data.video_frame_urls && data.video_frame_urls.length > 0 && (
+            {!data.video_url && data.video_frame_urls && data.video_frame_urls.length > 0 && (
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-2">🎬 Video Frames ({data.video_frame_urls.length})</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -2021,7 +2056,7 @@ export default function ReferralPackage() {
             )}
 
             {/* Audio */}
-            {data.audio_clip_url && (
+            {!data.video_url && data.audio_clip_url && (
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-2">
                   <Volume2 className="inline h-4 w-4 mr-1" /> Car Noise Recording

@@ -192,6 +192,7 @@ export default function RecommendationStep({ recommendation, diagnosis, vehicle,
         estimatedCostHigh={diagnosis.possible_causes[0]?.estimated_cost_high ?? null}
         videoFrameUrls={sessionMedia?.framePaths}
         audioClipUrl={sessionMedia?.audioPath ?? undefined}
+        videoPath={sessionMedia?.videoPath ?? undefined}
       />
 
       {/* Mobile inspection — Mobility Brief 2. Same assessment,
@@ -216,6 +217,7 @@ export default function RecommendationStep({ recommendation, diagnosis, vehicle,
         estimatedCostHigh={diagnosis.possible_causes[0]?.estimated_cost_high ?? null}
         videoFrameUrls={sessionMedia?.framePaths}
         audioClipUrl={sessionMedia?.audioPath ?? undefined}
+        videoPath={sessionMedia?.videoPath ?? undefined}
       />
 
       {/* Parts needed */}

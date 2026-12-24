@@ -4,13 +4,28 @@
  * round-trip storage paths exactly, tolerate corrupt data, and resolve to
  * null when nothing was captured.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const storage = vi.hoisted(() => ({
+  from: vi.fn(),
+  upload: vi.fn(),
+}));
+
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { storage: { from: storage.from } },
+}));
+
 import {
   clearStashedSymptomMedia,
+  plainVideoType,
   readStashedSymptomMedia,
   resolveSessionMedia,
   stashSymptomMedia,
   SYMPTOM_MEDIA_STASH_KEY,
+  SYMPTOM_VIDEO_BUCKET,
+  SYMPTOM_VIDEO_CONSENT,
+  uploadSymptomVideoFile,
+  videoExtension,
 } from "@/lib/symptomMedia";
 
 describe("symptom media stash", () => {
@@ -73,5 +88,90 @@ describe("symptom media stash", () => {
 
   it("resolveSessionMedia returns null with no session and no stash", async () => {
     await expect(resolveSessionMedia(null)).resolves.toBeNull();
+  });
+});
+
+describe("symptom video upload (S-2)", () => {
+  beforeEach(() => {
+    storage.from.mockReset();
+    storage.upload.mockReset();
+    storage.from.mockReturnValue({ upload: storage.upload });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("drops the codecs from Chrome's recorder type", () => {
+    expect(plainVideoType("video/webm;codecs=vp9,opus")).toBe("video/webm");
+    expect(plainVideoType("video/webm; codecs=vp8")).toBe("video/webm");
+    expect(plainVideoType("video/mp4")).toBe("video/mp4");
+  });
+
+  it("maps each accepted video type to its extension", () => {
+    expect(videoExtension("video/webm;codecs=vp9,opus")).toBe("webm");
+    expect(videoExtension("video/mp4")).toBe("mp4");
+    expect(videoExtension("video/quicktime")).toBe("mov");
+    expect(videoExtension("image/jpeg")).toBeNull();
+    expect(videoExtension("")).toBeNull();
+  });
+
+  it("uploads to symptom-videos with a chat- name and the plain type", async () => {
+    storage.upload.mockResolvedValue({ error: null });
+    const video = new Blob(["x"], { type: "video/webm;codecs=vp9,opus" });
+
+    const path = await uploadSymptomVideoFile(video);
+
+    expect(storage.from).toHaveBeenCalledWith(SYMPTOM_VIDEO_BUCKET);
+    expect(SYMPTOM_VIDEO_BUCKET).toBe("symptom-videos");
+    expect(path).toMatch(/^chat-[0-9a-f-]{36}\.webm$/);
+    const [uploadedPath, body, options] = storage.upload.mock.calls[0];
+    expect(uploadedPath).toBe(path);
+    expect(body).toBe(video);
+    expect(options).toMatchObject({ contentType: "video/webm" });
+  });
+
+  it("saves the consent wording and time on the file", async () => {
+    storage.upload.mockResolvedValue({ error: null });
+    const before = Date.now();
+
+    await uploadSymptomVideoFile(new Blob(["x"], { type: "video/webm" }));
+
+    const options = storage.upload.mock.calls[0][2];
+    expect(options.metadata.consent_text).toBe(SYMPTOM_VIDEO_CONSENT);
+    expect(SYMPTOM_VIDEO_CONSENT).toBe(
+      "This video will be shared only with the repair shop you choose.",
+    );
+    const at = Date.parse(options.metadata.consent_at);
+    expect(at).toBeGreaterThanOrEqual(before - 1000);
+    expect(at).toBeLessThanOrEqual(Date.now() + 1000);
+  });
+
+  it("names iPhone and Android files .mov and .mp4", async () => {
+    storage.upload.mockResolvedValue({ error: null });
+    await expect(
+      uploadSymptomVideoFile(new Blob(["x"], { type: "video/quicktime" })),
+    ).resolves.toMatch(/^chat-[0-9a-f-]{36}\.mov$/);
+    await expect(
+      uploadSymptomVideoFile(new Blob(["x"], { type: "video/mp4" })),
+    ).resolves.toMatch(/^chat-[0-9a-f-]{36}\.mp4$/);
+  });
+
+  it("returns null when storage refuses the upload", async () => {
+    storage.upload.mockResolvedValue({ error: { message: "denied" } });
+    await expect(
+      uploadSymptomVideoFile(new Blob(["x"], { type: "video/webm" })),
+    ).resolves.toBeNull();
+  });
+
+  it("returns null when the upload throws", async () => {
+    storage.upload.mockRejectedValue(new Error("network"));
+    await expect(
+      uploadSymptomVideoFile(new Blob(["x"], { type: "video/webm" })),
+    ).resolves.toBeNull();
+  });
+
+  it("does not upload a file that is not a video", async () => {
+    await expect(
+      uploadSymptomVideoFile(new Blob(["x"], { type: "image/jpeg" })),
+    ).resolves.toBeNull();
+    expect(storage.upload).not.toHaveBeenCalled();
   });
 });

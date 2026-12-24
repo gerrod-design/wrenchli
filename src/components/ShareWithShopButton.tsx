@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Share2, Loader2, CheckCircle, Copy, ExternalLink, Send } from "lucide-react";
@@ -13,6 +13,13 @@ import {
 } from "@/lib/referralTransport";
 import { INSPECTION_PRIVACY_DISCLOSURE } from "@/config/inspection";
 import { createDossierShare } from "@/lib/dossierShare";
+import {
+  clearStashedSymptomMediaIfSent,
+  waitForSavedVideo,
+} from "@/lib/symptomMedia";
+
+/** S-2 note 5.1: how long Share waits for the video before offering a choice. */
+export const SHARE_VIDEO_WAIT_MS = 30_000;
 
 interface ShareWithShopProps {
   diagnosisTitle: string;
@@ -39,6 +46,12 @@ interface ShareWithShopProps {
    */
   audioClipUrl?: string | null;
   videoFrameUrls?: string[];
+  /**
+   * S-2: storage path of the full video (symptom-videos bucket). Written to
+   * the package only when present, so packages without a video send exactly
+   * what they did before (and a database without the column is unaffected).
+   */
+  videoPath?: string | null;
   chatSummary?: string | null;
   customerNotes?: string | null;
   quoteRequestId?: string | null;
@@ -96,6 +109,11 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
   // session is linked to a Garage vehicle.
   const [dossierUrl, setDossierUrl] = useState<string | null>(null);
   const [addressedNote, setAddressedNote] = useState<string | null>(null);
+
+  // S-2 note 5.1: Share waits for a video that is still uploading, at most
+  // SHARE_VIDEO_WAIT_MS, then offers "Keep waiting" / "Send without the video".
+  const [videoWait, setVideoWait] = useState<null | "waiting" | "timedOut">(null);
+  const videoChoice = useRef<((keepWaiting: boolean) => void) | null>(null);
 
   // Pilot shop picker state
   const [shops, setShops] = useState<ShopOption[] | null>(null);
@@ -205,9 +223,67 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
     return list;
   })();
 
+  /**
+   * The video path to send: the one passed in, else the saved recording's
+   * once its upload finishes. Null = send without a video.
+   */
+  const resolveVideoPath = async (): Promise<string | null> => {
+    if (props.videoPath) return props.videoPath;
+    const frames = props.videoFrameUrls || [];
+    if (frames.length === 0) return null;
+    for (;;) {
+      setVideoWait("waiting");
+      const result = await waitForSavedVideo(frames, SHARE_VIDEO_WAIT_MS);
+      if (result.status === "ready") {
+        setVideoWait(null);
+        return result.videoPath;
+      }
+      if (result.status === "none") {
+        setVideoWait(null);
+        return null;
+      }
+      setVideoWait("timedOut");
+      const keepWaiting = await new Promise<boolean>((resolve) => {
+        videoChoice.current = resolve;
+      });
+      videoChoice.current = null;
+      if (!keepWaiting) {
+        setVideoWait(null);
+        return null;
+      }
+    }
+  };
+
+  const videoWaitBlock = videoWait && (
+    <div
+      role="status"
+      className="rounded-md border border-border bg-muted/40 p-3 text-sm"
+    >
+      {videoWait === "waiting" ? (
+        <p className="flex items-center text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          Saving your video before sending…
+        </p>
+      ) : (
+        <>
+          <p>Your video is taking longer than usual to save.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => videoChoice.current?.(true)}>
+              Keep waiting
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => videoChoice.current?.(false)}>
+              Send without the video
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   const createPackage = async (
     userId: string,
-    transport?: { requested: boolean; note: string | null; mode: TransportMode }
+    transport?: { requested: boolean; note: string | null; mode: TransportMode },
+    videoPath?: string | null
   ) => {
     // Privacy (Phase 1, locked): customer_name / customer_email /
     // customer_phone are never written to referral_packages here.
@@ -248,6 +324,7 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
         photo_urls: props.photoUrls || [],
         audio_clip_url: props.audioClipUrl || null,
         video_frame_urls: props.videoFrameUrls || [],
+        ...(videoPath ? { video_path: videoPath } : {}),
         chat_summary: props.chatSummary || null,
         customer_notes: props.customerNotes || null,
         quote_request_id: props.quoteRequestId || null,
@@ -255,6 +332,9 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
       .select("id, token")
       .single();
     if (error) throw error;
+    // S-2 note 5.1: the saved recording is "used" once a package carries
+    // it, so it cannot reach another referral.
+    clearStashedSymptomMediaIfSent(props.videoFrameUrls || []);
     return data as any as { id: string; token: string };
   };
 
@@ -294,7 +374,7 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
         return;
       }
 
-      const pkg = await createPackage(user.id);
+      const pkg = await createPackage(user.id, undefined, await resolveVideoPath());
       const url = `${window.location.origin}/referral/${pkg.token}`;
       setShareUrl(url);
       setDossierUrl(
@@ -325,6 +405,7 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
         return;
       }
 
+      const videoPath = await resolveVideoPath();
       const pkg = await createPackage(
         user.id,
         isInspection
@@ -333,7 +414,8 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
               requested: needsTransport,
               note: needsTransport ? transportNote.trim() || null : null,
               mode: transportMode,
-            }
+            },
+        videoPath
       );
 
       // Addressed, sequential send: exactly ONE shop_referrals row is
@@ -765,6 +847,7 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
                 </p>
               </div>
             )}
+            {videoWaitBlock}
             <Button
               onClick={handlePilotSend}
               disabled={
@@ -796,7 +879,7 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
     );
   }
 
-  return (
+  const shareButton = (
     <Button
       onClick={handleShare}
       disabled={loading}
@@ -806,5 +889,15 @@ export default function ShareWithShopButton(props: ShareWithShopProps) {
       {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Share2 className="mr-2 h-4 w-4" />}
       Share with Shop
     </Button>
+  );
+
+  // Only while waiting for a video; otherwise the button alone, as before.
+  return videoWaitBlock ? (
+    <div className="space-y-2">
+      {videoWaitBlock}
+      {shareButton}
+    </div>
+  ) : (
+    shareButton
   );
 }

@@ -10,6 +10,8 @@ import { classifyMediaValue } from "../_shared/dossier-view.ts";
 // without a valid, unexpired package token.
 
 const MEDIA_BUCKET = "damage-photos";
+// S-2 (note 5.3): the full symptom video, signed the same way.
+const VIDEO_BUCKET = "symptom-videos";
 const SIGNED_URL_TTL_SECONDS = 3600;
 
 Deno.serve(async (req) => {
@@ -80,7 +82,33 @@ Deno.serve(async (req) => {
         ? await signOne(pkg.audio_clip_url)
         : null;
 
-    return json({ status: "ok", frame_urls: frameUrls, audio_url: audioUrl });
+    // S-2: the video path is read in its own lookup, so that any problem
+    // with it (for example the column not there yet) leaves the frames and
+    // audio above untouched: the package simply has no video link.
+    let videoUrl: string | null = null;
+    try {
+      const { data: videoRow, error: videoError } = await supabase
+        .from("referral_packages")
+        .select("video_path")
+        .eq("token", token)
+        .maybeSingle();
+      const videoPath = videoError ? null : videoRow?.video_path;
+      if (typeof videoPath === "string" && videoPath.trim() !== "") {
+        const { data: signedVideo } = await supabase.storage
+          .from(VIDEO_BUCKET)
+          .createSignedUrl(videoPath, SIGNED_URL_TTL_SECONDS);
+        videoUrl = signedVideo?.signedUrl ?? null;
+      }
+    } catch (videoErr) {
+      console.error("[referral-media-sign] video", videoErr);
+    }
+
+    return json({
+      status: "ok",
+      frame_urls: frameUrls,
+      audio_url: audioUrl,
+      video_url: videoUrl,
+    });
   } catch (err) {
     console.error("[referral-media-sign]", err);
     return json({ status: "unavailable" }, 500);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { SenseBundle, SymptomAnalysisResponse, SenseType } from '@/types/symptom';
 import { FEATURE_NAME } from '@/data/senseChips';
 import { SenseIntakeFlow } from './SenseIntakeFlow';
@@ -6,13 +6,18 @@ import { SymptomPrimer } from './SymptomPrimer';
 import { SenseQuestionsStep } from './SenseQuestionsStep';
 import { DirectedVideoPrompt } from './DirectedVideoPrompt';
 import { SymptomResults } from './SymptomResults';
+import { VideoSaveStatus } from './VideoSaveStatus';
 import VideoCapture from '@/components/capture/VideoCapture';
 import {
   uploadSymptomVideo,
   submitSymptomBundle,
   type SymptomUploadResult,
 } from '@/lib/symptomUpload';
-import { persistSymptomMediaToSession } from '@/lib/symptomMedia';
+import {
+  discardSymptomRecording,
+  persistSymptomMediaToSession,
+  uploadVideoForRecording,
+} from '@/lib/symptomMedia';
 import { generatePrimerPrompt } from '@/lib/symptomBundleBuilder';
 import { Button } from '@/components/ui/button';
 
@@ -51,8 +56,17 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
   const [result, setResult] = useState<SymptomAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploadHasVideo, setUploadHasVideo] = useState(false);
+  // S-2: the video that was sent, and its full upload, for the save status
+  // line and its Retry.
+  const [sentVideo, setSentVideo] = useState<File | null>(null);
+  const [videoUpload, setVideoUpload] = useState<Promise<string | null> | null>(null);
+  const [recordingId, setRecordingId] = useState<string | null>(null);
+  // S-2 note 5.1: each run gets a number; closing the window moves it on,
+  // so a result that arrives after that is ignored.
+  const runRef = useRef(0);
 
   const handleReset = () => {
+    runRef.current += 1;
     setStep('primer');
     setPath('fallback');
     setPrimer(null);
@@ -62,6 +76,9 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
     setResult(null);
     setError(null);
     setUploadHasVideo(false);
+    setSentVideo(null);
+    setVideoUpload(null);
+    setRecordingId(null);
   };
 
   const handleClose = () => {
@@ -76,8 +93,16 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
   ) => {
     setUploadHasVideo(hasVideo);
     setStep('uploading');
+    const run = ++runRef.current;
     try {
       const analysisResult = await call();
+      if (run !== runRef.current) {
+        // The window was closed before the result: ignore it, and do not
+        // keep its saved copy (note 5.1).
+        const lateId = (analysisResult as SymptomUploadResult).recordingId;
+        if (lateId) discardSymptomRecording(lateId);
+        return;
+      }
       // Persist the captured media onto the session when there is one
       // (best-effort; the browser stash set by the upload layer is the
       // fallback). Bundle-only submissions carry no media.
@@ -85,10 +110,13 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
       if (media && sessionId) {
         void persistSymptomMediaToSession(sessionId, media);
       }
+      setVideoUpload((analysisResult as SymptomUploadResult).videoUpload ?? null);
+      setRecordingId((analysisResult as SymptomUploadResult).recordingId ?? null);
       setResult(analysisResult);
       setStep('results');
       onResult(analysisResult, submittedBundle);
     } catch (err) {
+      if (run !== runRef.current) return;
       setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
       setStep('error');
     }
@@ -169,6 +197,7 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
                 blob instanceof File
                   ? blob
                   : new File([blob], 'symptom-video.webm', { type: blob.type });
+              setSentVideo(file);
 
               if (path === 'video-first') {
                 setPendingVideo(file);
@@ -299,7 +328,21 @@ export function SymptomFlowModal({ open, onClose, onResult, sessionId }: Symptom
         );
 
       case 'results':
-        return result && <SymptomResults result={result} onClose={handleClose} />;
+        return (
+          result && (
+            <>
+              {videoUpload && sentVideo && recordingId && (
+                <VideoSaveStatus
+                  upload={videoUpload}
+                  onRetry={() =>
+                    setVideoUpload(uploadVideoForRecording(sentVideo, recordingId))
+                  }
+                />
+              )}
+              <SymptomResults result={result} onClose={handleClose} />
+            </>
+          )
+        );
 
       case 'error':
         return (

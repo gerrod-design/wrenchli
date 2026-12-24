@@ -482,6 +482,7 @@ function VehicleRecordView({ vehicleId }: { vehicleId?: string }) {
                 estimatedCostHigh={linkedAssessments[0].snapshot.assessment.cost_range?.high ?? null}
                 videoFrameUrls={linkedSessionMedia?.framePaths}
                 audioClipUrl={linkedSessionMedia?.audioPath ?? undefined}
+                videoPath={linkedSessionMedia?.videoPath ?? undefined}
               />
               <div className="mt-4">
                 <ShareWithShopButton
@@ -503,6 +504,7 @@ function VehicleRecordView({ vehicleId }: { vehicleId?: string }) {
                   estimatedCostHigh={linkedAssessments[0].snapshot.assessment.cost_range?.high ?? null}
                   videoFrameUrls={linkedSessionMedia?.framePaths}
                   audioClipUrl={linkedSessionMedia?.audioPath ?? undefined}
+                  videoPath={linkedSessionMedia?.videoPath ?? undefined}
                 />
               </div>
             </CardContent>
