@@ -31,8 +31,12 @@ export interface Diagnosis {
 export interface DiagnosisResultProps {
   codes?: string;
   symptom?: string;
+  /** The form no longer says what was sent last time, so "Try Again" would send old words. */
+  formChanged?: boolean;
   year?: string;
   make?: string;
   model?: string;
   onSwitchToDtc?: () => void;
+  /** Called before "Add More Detail" focuses the text box, so the page can show it. */
+  onAddDetail?: () => void;
 }
