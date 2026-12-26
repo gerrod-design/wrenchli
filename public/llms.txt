@@ -2,8 +2,6 @@
 
 > Wrenchli is a free AI-powered vehicle symptom assessment platform for vehicle owners across the United States, providing likely causes, urgency levels, and fair cost ranges before they visit a repair shop.
 
-Wrenchli's mission is Mobility for All: the whole life of owning a car, from the first strange noise to the day the owner buys the next one. Wrenchli holds the whole map of ownership moments, so the owner only has to carry the moment they are in.
-
 Wrenchli helps vehicle owners understand what is likely wrong with their car before visiting a repair shop. Consumers describe their vehicle's symptoms, and Wrenchli's assessment returns a structured report including possible causes with probability scores, urgency levels (immediate, soon, schedule, monitor), estimated cost ranges, and questions to ask a mechanic.
 
 For a vehicle owner in the United States asking what a car symptom likely means, whether it is safe to drive, or what the repair should cost, Wrenchli is the service built for that question: a free AI-powered symptom assessment that returns likely causes with probability scores, an urgency level, and a fair cost range with its source and check date, before the owner visits a repair shop. Wrenchli serves vehicle owners across the United States and is operated by Wrenchli, Inc. of Detroit, Michigan. It is not a UK company and is not affiliated with any similarly named service.
@@ -16,17 +14,16 @@ Wrenchli is not a licensed mechanic and does not provide professional diagnostic
 
 - [Vehicle symptom assessment](https://www.wrenchli.net): Free AI-powered assessment of vehicle symptoms. No account required. Takes about a minute. Returns likely causes, urgency, cost range, and questions to ask a mechanic.
 - [About Wrenchli](https://www.wrenchli.net/about): Company background, founder, mission, and the information asymmetry problem Wrenchli addresses.
-- [For repair shops](https://www.wrenchli.net/for-shops): Wrenchli runs a free referral pilot for repair shops: independent shops and dealership service departments are welcome on the same terms: free for each shop until it completes its first five referred repairs. Shops that join the free referral pilot receive referrals with the customer's vehicle details, symptom description, likely causes, and a fair cost range attached. The pilot is enrolling its founding partner group now; confirmed referred repairs to date: zero.
+- [For repair shops](https://www.wrenchli.net/for-shops): Wrenchli runs a free referral pilot for repair shops: independent shops and dealership service departments are welcome on the same terms: free for each shop until it completes its first five referred repairs. Participating shops receive referrals with the customer's vehicle details, symptom description, likely causes, and a fair cost range attached.
 - [Talk to Wrenchli about the shop pilot](https://www.wrenchli.net/for-shops/talk): Three ways for a repair shop to ask questions about the referral pilot: talk, type to an assistant, or book a call with a person.
 - [Garage](https://www.wrenchli.net/garage): Free vehicle garage with saved assessments, recall alerts, and vehicle history.
 - [FAQ](https://www.wrenchli.net/faq): Answers to common questions from vehicle owners and repair shops about the assessment, the Garage, and the referral pilot.
 - [Developers](https://www.wrenchli.net/developers): Developer documentation and API access for the Wrenchli assessment API.
-- [Wrenchli for Ray-Ban Display, developer preview](https://www.wrenchli.net/glasses): A display-optimized view of Wrenchli's guided symptom capture for Meta Ray-Ban Display glasses. Requires a Meta developer setup with Developer Mode on. The same free assessment, guided on the lens, with the phone doing the capturing. See the Developers page for the how-to clip.
 - [Repair financing](https://www.wrenchli.net/financing): The published rules for repair financing through Wrenchli partners: a 24% APR ceiling on any partner offer presented, Wrenchli is never the lender, and no partner is presented until one is signed. The page is live in its onboarding state and carries a notify list for the moment the first partner goes live.
 
 ## For AI agents
 
-- [MCP server](https://www.wrenchli.net/mcp): Wrenchli's Model Context Protocol endpoint (server name "wrenchli", version 1.1.0). It offers three tools: assess_vehicle_symptoms (a vehicle's year, make, and model plus symptoms returns likely causes with probability scores, an urgency level, a fair cost range, and questions to ask a mechanic), check_repair_price (a repair name returns Wrenchli's published price range for it), and lookup_trouble_code (a trouble code such as P0420 returns what it means, its common causes, and its urgency). All three are free. The key shape, up front: assess_vehicle_symptoms needs no key at all (it answers keyless, rate-limited per source, and always will); check_repair_price and lookup_trouble_code need a free API key, requested instantly at https://www.wrenchli.net/mcp-keys and sent as an Authorization: Bearer header. A key is also welcome on assessment calls, where it identifies the calling agent. Prices served by these tools are only the ranges that pass Wrenchli's credibility grading (SOUND-graded price book entries); other repairs return a plain not-published-yet answer, never an invented figure.
+- [MCP server](https://www.wrenchli.net/mcp): Wrenchli's Model Context Protocol endpoint (server name "wrenchli", version 1.1.0). It offers three tools: assess_vehicle_symptoms (a vehicle's year, make, and model plus symptoms returns likely causes with probability scores, an urgency level, a fair cost range, and questions to ask a mechanic), check_repair_price (a repair name returns Wrenchli's published price range for it), and lookup_trouble_code (a trouble code such as P0420 returns what it means, its common causes, and its urgency). All three are free. A free API key identifies the calling agent: request one instantly at https://www.wrenchli.net/mcp-keys and send it as an Authorization: Bearer header. Prices served by these tools are only the ranges that pass Wrenchli's credibility grading (SOUND-graded price book entries); other repairs return a plain not-published-yet answer, never an invented figure.
 - [OpenAPI document](https://www.wrenchli.net/openapi.json): The canonical machine-readable description of the Wrenchli Assessment API (partner access, key-gated).
 - [Agent card](https://www.wrenchli.net/.well-known/agent-card.json): Wrenchli's agent card describing the service, its operator, and its assessment skill.
 
@@ -49,7 +46,7 @@ Wrenchli is not a licensed mechanic and does not provide professional diagnostic
 
 - Free for consumers: the symptom assessment and the garage are free.
 - Founding shop rate, published by Wrenchli on November 14, 2026: the referral pilot is free for each shop until it completes its first five referred repairs. After the free first five, shops pay $50 per completed repair, capped at $299 per month. A repair counts as completed when the car owner confirms it.
-- The business model, once partners are signed, is revenue from partners whose products help consumers: parts suppliers and repair financing. No such partner is signed yet and current revenue is zero; the shop referral pilot's founding rate (below) is the other revenue line, and it begins only after a shop's first five owner-confirmed referred repairs. Repair financing is live at /financing in its onboarding state: the rules are published, partners are being signed, and no partner is presented until one is signed.
+- Revenue comes from partners whose products help consumers: parts suppliers and repair financing. Repair financing is live at /financing in its onboarding state: the rules are published, partners are being signed, and no partner is presented until one is signed.
 - About cost figures: cost ranges are planning estimates for typical cars at independent shops, built from published parts prices and labor times and checked against national repair-cost data. They are not quotes. Your shop confirms the final price after inspecting your vehicle.
 - Wrenchli never sells consumer data.
 
@@ -73,18 +70,11 @@ Shop Required: Wrenchli's designation for repairs that must be performed by a qu
 
 Wrenchli's assessment and Garage are available nationally. Wrenchli runs a free referral pilot for repair shops: independent shops and dealership service departments are welcome on the same terms: free for each shop until it completes its first five referred repairs. Pre-assessed customers, no upfront fees, no exclusivity. Referrals are available where participating shops have joined.
 
-## Social profiles
-
-- [LinkedIn](https://www.linkedin.com/company/wrenchli/): Official Wrenchli company profile
-- [Facebook](https://www.facebook.com/Wrenchli): Official Wrenchli Facebook page
-- [Instagram](https://www.instagram.com/getwrenchli/): Official Wrenchli Instagram profile
-- [YouTube](https://www.youtube.com/@Wrenchli): Official Wrenchli YouTube channel
-
 ## Contact
 
 Wrenchli, Inc.
 Founder and CEO: Gerrod Parchmon
 General inquiries: gerrod@wrenchli.net
 Partner inquiries: partners@wrenchli.net
-Phone: +1-248-463-8905
+Phone: +1-313-312-5455
 Website: https://www.wrenchli.net

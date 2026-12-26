@@ -179,7 +179,7 @@ export default function Contact() {
               <div className="flex flex-col items-center text-center rounded-xl border border-border bg-card p-6">
                 <Phone className="h-6 w-6 text-accent mb-3" />
                 <div className="font-heading text-sm font-semibold">Phone</div>
-                <a href="tel:+12484638905" className="mt-1 text-sm text-accent hover:underline">(248) 463-8905</a>
+                <a href="tel:+13133125455" className="mt-1 text-sm text-accent hover:underline">(313) 312-5455</a>
               </div>
             </SectionReveal>
             <SectionReveal delay={200}>

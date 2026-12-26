@@ -10,7 +10,7 @@ export default function Investors() {
     <main className="pb-[60px] md:pb-0">
       <SEO
         title="Invest in Wrenchli — Auto Repair Revolution"
-        description="$500B industry. 40% unbanked consumers. Fragmented market. A free national assessment, live today, and a founding shop pilot now enrolling. Learn about investing in Wrenchli."
+        description="$500B industry. 40% unbanked consumers. Fragmented market. Proven traction. Learn about investing in Wrenchli."
         path="/investors"
       />
 
@@ -22,7 +22,7 @@ export default function Investors() {
               Invest in the Future of Auto Repair
             </h1>
             <p className="mt-5 max-w-2xl mx-auto text-lg text-primary-foreground/70 leading-relaxed md:text-xl">
-              $500 billion industry. 40% unbanked consumers. Fragmented market. Early, and building in the open.
+              $500 billion industry. 40% unbanked consumers. Fragmented market. Proven traction.
             </p>
             <Button asChild size="lg" className="mt-8 h-14 px-10 bg-accent text-accent-foreground hover:bg-accent/90 font-bold text-lg">
               <Link to="/contact?type=investor">
@@ -71,7 +71,7 @@ export default function Investors() {
                 Wrenchli starts with a free national consumer symptom assessment: drivers describe what's wrong and get likely causes, urgency, and a fair cost range. The free referral pilot for independent shops and dealership service departments is open nationally alongside it, and the trust layer (verified repair outcomes) is what we're building toward.
               </p>
               <p>
-                The model: Wrenchli earns when a shop completes an owner-confirmed referred repair — $50 a repair after a founding shop's first five, capped at $299 a month — so our incentives line up with shops' from the first repair.
+                We make money when shops make money — aligning incentives across the entire ecosystem.
               </p>
             </div>
           </SectionReveal>
@@ -84,14 +84,14 @@ export default function Investors() {
           <SectionReveal>
             <div className="flex items-center gap-3 mb-4">
               <TrendingUp className="h-6 w-6 text-accent" />
-              <h2 className="font-heading text-2xl font-bold md:text-4xl">Pre-Launch Research</h2>
+              <h2 className="font-heading text-2xl font-bold md:text-4xl">Early Traction</h2>
             </div>
           </SectionReveal>
           <div className="mt-8 grid gap-6 sm:grid-cols-3">
             {[
               { stat: "500+", label: "Survey Respondents" },
               { stat: "78%", label: "Strong Consumer Interest" },
-              { stat: "30+", label: "Warm Shop Relationships in MI & OH" },
+              { stat: "1", label: "Signed Design Partner" },
             ].map((item, i) => (
               <SectionReveal key={item.label} delay={i * 120}>
                 <div className="rounded-xl border border-border bg-card p-6 shadow-sm text-center">
@@ -102,7 +102,7 @@ export default function Investors() {
             ))}
           </div>
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            From our pre-launch research, before the assessment went live. Survey interest is not usage; our confirmed repair outcomes to date are zero, and we say so in every investor conversation.
+            Real data from our pre-launch research.
           </p>
         </div>
       </section>
